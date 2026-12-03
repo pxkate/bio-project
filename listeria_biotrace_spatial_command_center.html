@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Listeria BioTrace — ระบบสืบค้นและวิเคราะห์คลัสเตอร์ข้ามโรงงาน</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"IBM Plex Sans Thai"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0B0F19',
+            surface: '#111827',
+            panel: '#161F33',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #0B0F19;
+      --grid-dot: rgba(148, 163, 184, 0.14);
+    }
+    html:not(.dark) {
+      --bg-canvas: #F8FAFC;
+      --grid-dot: rgba(15, 23, 42, 0.09);
+    }
+    body {
+      background-color: var(--bg-canvas);
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .spatial-grid {
+      background-image: radial-gradient(var(--grid-dot) 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
+
+    /* SVG Transitions */
+    .viz-node { cursor: pointer; transition: opacity 0.25s ease, transform 0.25s ease; }
+    .viz-arc { transition: stroke-opacity 0.25s ease, stroke-width 0.25s ease; }
+    .dimmed { opacity: 0.12 !important; }
+    .active-glow { filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65)); }
+  </style>
+</head>
+<body class="font-sans text-slate-900 dark:text-slate-100 min-h-screen flex flex-col overflow-x-hidden selection:bg-violet-500 selection:text-white">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 1. FLOATING TOP COMMAND BAR -->
+  <header class="sticky top-0 z-40 px-3 sm:px-5 pt-3">
+    <div class="max-w-[1680px] mx-auto rounded-2xl bg-white/85 dark:bg-[#111827]/85 backdrop-blur-xl border border-slate-200/90 dark:border-slate-800/90 shadow-lg dark:shadow-black/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-fuchsia-600 to-cyan-500 p-[1.5px] shadow-md shadow-violet-500/20 shrink-0">
+          <div class="w-full h-full rounded-[10px] bg-white dark:bg-[#0B0F19] flex items-center justify-center">
+            <svg class="w-5 h-5 text-violet-600 dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="3" />
+              <circle cx="12" cy="12" r="8" stroke-dasharray="3 3" />
+              <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M19.07 4.93l-1.41 1.41M6.34 17.66l-1.41 1.41" />
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight bg-gradient-to-r from-slate-900 via-violet-800 to-cyan-700 dark:from-white dark:via-violet-200 dark:to-cyan-300 bg-clip-text text-transparent">
+              Listeria BioTrace
+            </h1>
+            <span class="hidden md:inline-block text-xs font-medium text-slate-400 dark:text-slate-500">|</span>
+            <span class="text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+              ระบบสืบค้นและวิเคราะห์คลัสเตอร์ข้ามโรงงาน
+            </span>
+            <span id="dataset-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+              ข้อมูลจำลองสำหรับสาธิต (Demo Dataset)
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
+            Genomic Cluster & Spatial Traceability • เชื่อมโยงซัพพลายเออร์ สายพันธุ์ โรงงาน 1–5 และโซนการผลิต
+          </p>
+        </div>
+      </div>
+
+      <!-- Command Search & Global Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- Search Box -->
+        <div class="relative w-48 sm:w-64">
+          <input id="global-search" type="text" oninput="applyFilters()" placeholder="สืบค้น Strain, คลัสเตอร์, โซน..."
+            class="w-full pl-8 pr-3 py-1.5 text-xs sm:text-sm rounded-xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-violet-500 dark:focus:border-cyan-400 transition" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+
+        <!-- Theme Toggle (Dark Command / Light Editorial) -->
+        <button onclick="toggleTheme()" id="theme-toggle-btn" title="สลับโหมดสีหน้าจอ (Dark Command / Light Clean)"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+          <span id="theme-icon">☀️</span>
+          <span id="theme-label" class="hidden md:inline">Light Editorial</span>
+        </button>
+
+        <!-- Data & CSV Manager Modal Trigger -->
+        <button onclick="openDataModal('table')"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white shadow-sm shadow-violet-600/30 transition">
+          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+          </svg>
+          <span>ฐานข้อมูล / CSV (<span id="total-records-count">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. MAIN INTERACTIVE WORKSPACE -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-3 flex flex-col gap-3">
+
+    <!-- Floating Filter Pills + KPI Strip -->
+    <section class="rounded-2xl bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 p-3 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+      
+      <!-- Filter Pill Groups -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <!-- Factory Pills -->
+        <div class="flex items-center gap-1 bg-slate-100/90 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200/70 dark:border-slate-800 flex-wrap">
+          <span class="px-2 font-semibold text-slate-500 dark:text-slate-400">โรงงาน:</span>
+          <button onclick="setFilter('plant', 'ALL')" data-filter-group="plant" data-filter-val="ALL" class="filter-pill px-2.5 py-1 rounded-lg font-semibold transition bg-cyan-500 text-slate-950 shadow-xs">ทั้งหมด</button>
+          <button onclick="setFilter('plant', 'โรงงาน 1')" data-filter-group="plant" data-filter-val="โรงงาน 1" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 1</button>
+          <button onclick="setFilter('plant', 'โรงงาน 2')" data-filter-group="plant" data-filter-val="โรงงาน 2" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 2</button>
+          <button onclick="setFilter('plant', 'โรงงาน 3')" data-filter-group="plant" data-filter-val="โรงงาน 3" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 3</button>
+          <button onclick="setFilter('plant', 'โรงงาน 4')" data-filter-group="plant" data-filter-val="โรงงาน 4" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 4</button>
+          <button onclick="setFilter('plant', 'โรงงาน 5')" data-filter-group="plant" data-filter-val="โรงงาน 5" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 5</button>
+        </div>
+
+        <!-- Source Type Select Pill -->
+        <select id="filter-source" onchange="applyFilters()" class="px-3 py-1.5 rounded-xl font-semibold bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-amber-500">
+          <option value="ALL">แหล่งที่มา: ทั้งหมด</option>
+          <option value="SUPPLIER">เชื่อมโยงซัพพลายเออร์ (Supplier)</option>
+          <option value="INTERNAL">พบเฉพาะภายในโรงงาน (Environmental)</option>
+          <option value="CROSS_FACTORY">⚠️ แจ้งเตือนข้ามโรงงาน (&gt;1 โรงงาน)</option>
+        </select>
+
+        <!-- Zone Select Pill -->
+        <select id="filter-zone" onchange="applyFilters()" class="px-3 py-1.5 rounded-xl font-semibold bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-cyan-500">
+          <option value="ALL">โซนการผลิต: ทุกโซน</option>
+        </select>
+
+        <!-- Cluster Select Pill -->
+        <select id="filter-cluster" onchange="applyFilters()" class="px-3 py-1.5 rounded-xl font-semibold bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-violet-500">
+          <option value="ALL">คลัสเตอร์: ทั้งหมด</option>
+        </select>
+
+        <button onclick="resetAllFilters()" class="px-2.5 py-1.5 rounded-xl font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/30 transition">
+          ล้างตัวกรอง
+        </button>
+      </div>
+
+      <!-- Compact Live Metrics -->
+      <div class="flex items-center gap-3 sm:gap-4 text-xs shrink-0 border-t xl:border-t-0 pt-2 xl:pt-0 border-slate-200/70 dark:border-slate-800">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+          <span class="text-slate-500 dark:text-slate-400">คลัสเตอร์:</span>
+          <strong id="stat-clusters" class="font-mono text-sm text-violet-600 dark:text-violet-400">0</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          <span class="text-slate-500 dark:text-slate-400">สายพันธุ์:</span>
+          <strong id="stat-strains" class="font-mono text-sm text-cyan-600 dark:text-cyan-400">0</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="text-slate-500 dark:text-slate-400">ซัพพลายเออร์:</span>
+          <strong id="stat-suppliers" class="font-mono text-sm text-amber-600 dark:text-amber-400">0</strong>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          <span class="text-slate-500 dark:text-slate-400">ข้ามโรงงาน:</span>
+          <strong id="stat-cross" class="font-mono text-sm text-rose-600 dark:text-rose-400">0</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Split Workspace: Center Visualization Canvas + Right Investigation Drawer -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-3 flex-1 min-h-[620px]">
+      
+      <!-- CENTER VISUALIZATION CANVAS (8 cols) -->
+      <div class="lg:col-span-8 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col overflow-hidden relative">
+        
+        <!-- Mode Switcher & Legend Bar -->
+        <div class="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/50">
+          <!-- 3 Segmented Visualization Tabs -->
+          <div class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-950 border border-slate-300/60 dark:border-slate-800">
+            <button onclick="switchVizMode('orbit')" id="tab-orbit" class="viz-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-violet-600 text-slate-900 dark:text-white shadow-xs">
+              ◎ แผนผังวงโคจร (Orbit Map)
+            </button>
+            <button onclick="switchVizMode('sankey')" id="tab-sankey" class="viz-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              ≋ กระแสการแพร่กระจาย (Sankey Flow)
+            </button>
+            <button onclick="switchVizMode('matrix')" id="tab-matrix" class="viz-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              ⊞ เมทริกซ์ข้ามโรงงาน (Matrix)
+            </button>
+          </div>
+
+          <!-- Semantic Legend -->
+          <div class="flex flex-wrap items-center gap-3 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>คลัสเตอร์</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-fuchsia-500"></span>สายพันธุ์</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-500"></span>ซัพพลายเออร์</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-cyan-500"></span>โรงงาน 1–5</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>โซน / จุดเสี่ยง</span>
+          </div>
+        </div>
+
+        <!-- Visualization Viewport -->
+        <div id="viz-viewport" class="relative flex-1 w-full min-h-[540px] spatial-grid overflow-hidden select-none">
+          <!-- SVG Canvas for Orbit & Sankey -->
+          <svg id="spatial-svg" class="w-full h-full block"></svg>
+
+          <!-- HTML Container for Matrix Mode -->
+          <div id="matrix-container" class="hidden absolute inset-0 overflow-auto p-4 bg-white/95 dark:bg-[#0B0F19]/95"></div>
+
+          <!-- Empty State -->
+          <div id="viz-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-white/80 dark:bg-[#0B0F19]/80 backdrop-blur-xs">
+            <div class="w-12 h-12 rounded-2xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500 mb-3">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </div>
+            <p class="text-sm font-bold text-slate-800 dark:text-slate-200">ไม่พบข้อมูลสายพันธุ์ตามตัวกรองที่เลือก</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">ลองปรับเงื่อนไขโรงงาน โซน หรือกดปุ่ม "ล้างตัวกรอง"</p>
+          </div>
+
+          <!-- Floating Zoom & Selection Controls (for SVG modes) -->
+          <div id="svg-controls" class="absolute bottom-3 left-3 flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200 dark:border-slate-700 shadow-md">
+            <button onclick="adjustZoom(1.2)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" title="ขยายเข้า">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+            </button>
+            <button onclick="adjustZoom(0.82)" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" title="ย่อออก">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4" /></svg>
+            </button>
+            <button onclick="resetViewTransform()" class="px-2 py-1 rounded-lg text-[11px] font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300">
+              จัดกึ่งกลาง
+            </button>
+            <button id="clear-focus-btn" onclick="clearFocus()" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25">
+              ✕ ยกเลิกการโฟกัส
+            </button>
+          </div>
+
+          <!-- Helper Hint -->
+          <div id="viz-hint" class="absolute bottom-3 right-3 hidden sm:block px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+            ลากเพื่อเลื่อน • หมุนลูกกลิ้งเพื่อซูม • คลิกที่โหนดเพื่อสืบค้นเส้นทาง
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT SLIDE-OVER INVESTIGATION DRAWER (4 cols) -->
+      <aside class="lg:col-span-4 rounded-2xl bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col h-[620px] lg:h-auto overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between bg-slate-50/70 dark:bg-slate-900/50">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <h2 class="text-xs sm:text-sm font-bold tracking-wide uppercase text-slate-800 dark:text-slate-100">
+              Investigation Inspector
+            </h2>
+          </div>
+          <span id="drawer-type-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            สรุปภาพรวมระบบ
+          </span>
+        </div>
+
+        <div id="investigation-drawer-body" class="flex-1 overflow-y-auto p-4 space-y-4">
+          <!-- Dynamic Content Rendered by JS -->
+        </div>
+      </aside>
+
+    </section>
+  </main>
+
+  <!-- 3. COLLAPSIBLE BOTTOM DATA & CSV DRAWER MODAL -->
+  <div id="data-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden">
+      
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/70">
+        <div class="flex items-center gap-3">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">จัดการฐานข้อมูลสายพันธุ์และนำเข้าไฟล์ CSV</h3>
+          <div class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-xs">
+            <button onclick="switchModalTab('table')" id="modal-tab-table" class="px-3 py-1 rounded-lg font-bold bg-white dark:bg-violet-600 text-slate-900 dark:text-white">ตารางข้อมูล (<span id="modal-table-count">0</span>)</button>
+            <button onclick="switchModalTab('add')" id="modal-tab-add" class="px-3 py-1 rounded-lg font-semibold text-slate-600 dark:text-slate-300">+ เพิ่มตัวอย่างใหม่</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button onclick="downloadCSVTemplate()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
+            ↓ โหลดแบบฟอร์ม CSV
+          </button>
+          <label class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white cursor-pointer">
+            ↑ อัปโหลด CSV จริง
+            <input type="file" accept=".csv" class="hidden" onchange="handleCSVUpload(event)" />
+          </label>
+          <button id="modal-reset-demo-btn" onclick="restoreDemoDataset()" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40">
+            คืนค่าข้อมูลจำลอง
+          </button>
+          <button onclick="closeDataModal()" class="p-1.5 rounded-xl text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body: Table View -->
+      <div id="modal-view-table" class="flex-1 overflow-auto p-4">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-semibold uppercase">
+              <th class="py-2.5 px-3">Strain ID</th>
+              <th class="py-2.5 px-3">Cluster</th>
+              <th class="py-2.5 px-3">Serotype / Typing</th>
+              <th class="py-2.5 px-3">ซัพพลายเออร์ต้นทาง</th>
+              <th class="py-2.5 px-3">โรงงาน</th>
+              <th class="py-2.5 px-3">โซนพื้นที่</th>
+              <th class="py-2.5 px-3 text-center">จำนวน (Isolates)</th>
+              <th class="py-2.5 px-3">วันที่ตรวจพบ</th>
+              <th class="py-2.5 px-3 text-right">สืบค้น</th>
+            </tr>
+          </thead>
+          <tbody id="modal-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+        </table>
+      </div>
+
+      <!-- Modal Body: Add Sample Form -->
+      <div id="modal-view-add" class="hidden flex-1 overflow-auto p-6">
+        <form onsubmit="handleAddSample(event)" class="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div>
+            <label class="block font-semibold mb-1">รหัสสายพันธุ์ (Strain ID) *</label>
+            <input required name="strainId" placeholder="เช่น LM-2026-19" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">กลุ่มคลัสเตอร์ (Cluster ID) *</label>
+            <input required name="cluster" placeholder="เช่น Cluster CL-01 หรือ Singleton" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">Serotype / วิธีจำแนก (Typing)</label>
+            <input name="typing" placeholder="เช่น 1/2a • cgMLST-CT104" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">ซัพพลายเออร์ต้นทาง (เว้นว่างหากไม่พบ)</label>
+            <input name="supplier" placeholder="เช่น ซัพพลายเออร์ A (เนื้อไก่สด)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">โรงงาน (Factory 1–5) *</label>
+            <select required name="plant" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="โรงงาน 1">โรงงาน 1</option>
+              <option value="โรงงาน 2">โรงงาน 2</option>
+              <option value="โรงงาน 3">โรงงาน 3</option>
+              <option value="โรงงาน 4">โรงงาน 4</option>
+              <option value="โรงงาน 5">โรงงาน 5</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">โซนพื้นที่ตรวจพบ *</label>
+            <select required name="zone" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+              <option value="พื้นที่รับวัตถุดิบ">พื้นที่รับวัตถุดิบ (Raw Material Receiving)</option>
+              <option value="ไลน์ผลิต / สายพาน">ไลน์ผลิต / สายพาน (Processing Line)</option>
+              <option value="ท่อระบายน้ำ / พื้นเปียก">ท่อระบายน้ำ / พื้นเปียก (Drain & Floor)</option>
+              <option value="ห้องเย็น">ห้องเย็น (Cold Storage)</option>
+              <option value="ห้องบรรจุ">ห้องบรรจุ (Packaging Zone)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">จำนวนตัวอย่างที่พบ (Isolates)</label>
+            <input type="number" min="1" value="1" name="count" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block font-semibold mb-1">วันที่แยกเชื้อ (Isolation Date)</label>
+            <input type="date" value="2026-12-03" name="date" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-semibold mb-1">บันทึกการสอบสวนทางจุลชีววิทยา</label>
+            <textarea rows="2" name="notes" placeholder="รายละเอียดจุดเก็บตัวอย่างหรือข้อสังเกตเพิ่มเติม..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700"></textarea>
+          </div>
+          <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+            <button type="button" onclick="switchModalTab('table')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 font-semibold">ยกเลิก</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-bold shadow-md">บันทึกเข้าแผนผังทันที</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. REALISTIC SIMULATED DEMO DATASET (ข้อมูลจำลองสำหรับสาธิต)
+    // =========================================================================
+    const DEMO_DATASET = [
+      // Cluster CL-01: Supplier A -> Cross-Factory Spread (โรงงาน 1, 2, 4)
+      { id: 1, strainId: 'LM-2026-01', cluster: 'Cluster CL-01', typing: '1/2a • WGS-ST155', supplier: 'ซัพพลายเออร์ A (เนื้อไก่สด)', plant: 'โรงงาน 1', zone: 'พื้นที่รับวัตถุดิบ', count: 4, date: '2026-11-10', notes: 'ตรวจพบเชื้อตรงกันทั้งในเนื้อไก่รับเข้าจากซัพพลายเออร์ A และตะกร้าลำเลียงโซนรับวัตถุดิบ' },
+      { id: 2, strainId: 'LM-2026-01', cluster: 'Cluster CL-01', typing: '1/2a • WGS-ST155', supplier: 'ซัพพลายเออร์ A (เนื้อไก่สด)', plant: 'โรงงาน 2', zone: 'ไลน์ผลิต / สายพาน', count: 3, date: '2026-11-14', notes: 'สายพันธุ์เดียวกันแพร่กระจายสู่สายพานตัดแต่งในโรงงาน 2 จากวัตถุดิบล็อตเดียวกัน' },
+      { id: 3, strainId: 'LM-2026-02', cluster: 'Cluster CL-01', typing: '1/2a • WGS-ST155 (SNP+2)', supplier: 'ซัพพลายเออร์ A (เนื้อไก่สด)', plant: 'โรงงาน 4', zone: 'ห้องเย็น', count: 2, date: '2026-11-19', notes: 'พบในห้องเย็นพักวัตถุดิบโรงงาน 4 มีความต่างเพียง 2 SNPs จาก LM-2026-01' },
+      { id: 4, strainId: 'LM-2026-03', cluster: 'Cluster CL-01', typing: '1/2a • PFGE-P01', supplier: 'ซัพพลายเออร์ A (เนื้อไก่สด)', plant: 'โรงงาน 1', zone: 'ท่อระบายน้ำ / พื้นเปียก', count: 3, date: '2026-11-22', notes: 'เชื้อจากโซนรับวัตถุดิบถูกชะล้างลงสู่ท่อระบายน้ำพื้นที่เปียก' },
+
+      // Cluster CL-02: Resident Environmental Persistent Cluster (โรงงาน 3)
+      { id: 5, strainId: 'LM-2026-04', cluster: 'Cluster CL-02', typing: '4b • cgMLST-CT88', supplier: '', plant: 'โรงงาน 3', zone: 'ท่อระบายน้ำ / พื้นเปียก', count: 6, date: '2026-11-08', notes: 'เชื้อประจำถิ่น (Persistent Strain) สร้าง Biofilm ในร่องท่อระบายน้ำโรงงาน 3 ไม่พบเชื่อมโยงซัพพลายเออร์' },
+      { id: 6, strainId: 'LM-2026-05', cluster: 'Cluster CL-02', typing: '4b • cgMLST-CT88', supplier: '', plant: 'โรงงาน 3', zone: 'ห้องเย็น', count: 4, date: '2026-11-17', notes: 'พบการปนเปื้อนข้ามจากพื้นเปียกเข้าสู่ถาดรองน้ำทิ้งคอยล์เย็นในห้องเย็นโรงงาน 3' },
+      { id: 7, strainId: 'LM-2026-06', cluster: 'Cluster CL-02', typing: '4b • cgMLST-CT89', supplier: '', plant: 'โรงงาน 3', zone: 'ห้องบรรจุ', count: 2, date: '2026-11-26', notes: 'ตรวจพบที่ล้อรถเข็นบริเวณทางเข้าห้องบรรจุ อยู่ระหว่างดำเนินมาตรการ Deep Cleaning' },
+
+      // Cluster CL-03: Supplier B (ผักสด) -> โรงงาน 2 & โรงงาน 5
+      { id: 8, strainId: 'LM-2026-07', cluster: 'Cluster CL-03', typing: '1/2b • WGS-ST5', supplier: 'ซัพพลายเออร์ B (ผักสดตัดแต่ง)', plant: 'โรงงาน 2', zone: 'พื้นที่รับวัตถุดิบ', count: 3, date: '2026-11-12', notes: 'พบเชื้อในกะหล่ำปลีหั่นฝอยรับเข้าจากซัพพลายเออร์ B' },
+      { id: 9, strainId: 'LM-2026-07', cluster: 'Cluster CL-03', typing: '1/2b • WGS-ST5', supplier: 'ซัพพลายเออร์ B (ผักสดตัดแต่ง)', plant: 'โรงงาน 5', zone: 'ไลน์ผลิต / สายพาน', count: 5, date: '2026-11-21', notes: 'พบสายพันธุ์ตรงกัน 100% ที่เครื่องล้างและสายพานลำเลียงผักโรงงาน 5' },
+      { id: 10, strainId: 'LM-2026-08', cluster: 'Cluster CL-03', typing: '1/2b • PFGE-P14', supplier: 'ซัพพลายเออร์ B (ผักสดตัดแต่ง)', plant: 'โรงงาน 5', zone: 'ท่อระบายน้ำ / พื้นเปียก', count: 2, date: '2026-11-28', notes: 'พบตกค้างบริเวณตะแกรงดักเศษผักโซนล้าง' },
+
+      // Cluster CL-04: Supplier C (อาหารทะเล) -> โรงงาน 1 & โรงงาน 5
+      { id: 11, strainId: 'LM-2026-09', cluster: 'Cluster CL-04', typing: '1/2c • WGS-ST9', supplier: 'ซัพพลายเออร์ C (กุ้งแช่เยือกแข็ง)', plant: 'โรงงาน 5', zone: 'พื้นที่รับวัตถุดิบ', count: 3, date: '2026-11-15', notes: 'พบในน้ำละลายน้ำแข็ง (Drip water) ของกุ้งรับเข้าจากซัพพลายเออร์ C' },
+      { id: 12, strainId: 'LM-2026-10', cluster: 'Cluster CL-04', typing: '1/2c • WGS-ST9', supplier: 'ซัพพลายเออร์ C (กุ้งแช่เยือกแข็ง)', plant: 'โรงงาน 1', zone: 'ห้องบรรจุ', count: 2, date: '2026-11-29', notes: 'พบสายพันธุ์กลุ่มเดียวกันที่โต๊ะชั่งน้ำหนักก่อนบรรจุในโรงงาน 1' },
+
+      // Unique / Sporadic Strains
+      { id: 13, strainId: 'LM-2026-11', cluster: 'Unique / Sporadic', typing: '4b • PFGE-U01', supplier: 'ซัพพลายเออร์ D (เครื่องปรุงแช่เย็น)', plant: 'โรงงาน 4', zone: 'พื้นที่รับวัตถุดิบ', count: 1, date: '2026-11-25', notes: 'พบครั้งเดียวบริเวณฝาถังซอสรับเข้าจากซัพพลายเออร์ D ไม่พบการแพร่กระจายต่อ' },
+      { id: 14, strainId: 'LM-2026-12', cluster: 'Unique / Sporadic', typing: '1/2a • PFGE-U02', supplier: '', plant: 'โรงงาน 2', zone: 'ท่อระบายน้ำ / พื้นเปียก', count: 1, date: '2026-12-01', notes: 'สายพันธุ์เดี่ยวพบในท่อระบายน้ำโซนซักล้างโรงงาน 2' },
+      { id: 15, strainId: 'LM-2026-13', cluster: 'Unique / Sporadic', typing: '1/2b • PFGE-U03', supplier: '', plant: 'โรงงาน 4', zone: 'ห้องบรรจุ', count: 1, date: '2026-12-02', notes: 'พบ 1 ตัวอย่างที่ซีลยางประตูห้องบรรจุ ทำความสะอาดฆ่าเชื้อซ้ำแล้วผลเป็นลบ' }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    let records = JSON.parse(JSON.stringify(DEMO_DATASET));
+    let filteredRecords = [];
+    let filters = { plant: 'ALL', source: 'ALL', zone: 'ALL', cluster: 'ALL', search: '' };
+    let vizMode = 'orbit'; // 'orbit' | 'sankey' | 'matrix'
+    let focusedNodeId = null;
+
+    // SVG Pan & Zoom Transform State
+    let transform = { x: 0, y: 0, k: 1 };
+    let isDraggingCanvas = false;
+    let dragStart = { x: 0, y: 0 };
+
+    const PALETTE = {
+      cluster:  { hex: '#8B5CF6', badge: 'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/30', label: 'คลัสเตอร์ (Cluster)' },
+      strain:   { hex: '#D946EF', badge: 'bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 border-fuchsia-500/30', label: 'สายพันธุ์ (Strain)' },
+      supplier: { hex: '#F59E0B', badge: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30', label: 'ซัพพลายเออร์ (Supplier)' },
+      plant:    { hex: '#06B6D4', badge: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30', label: 'โรงงาน (Factory)' },
+      zone:     { hex: '#F43F5E', badge: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30', label: 'โซนพื้นที่ (Zone)' }
+    };
+
+    // =========================================================================
+    // 3. INITIALIZATION & THEME
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initCanvasInteractions();
+      syncFilterDropdowns();
+      applyFilters();
+      window.addEventListener('resize', debounce(() => renderActiveViz(), 200));
+    });
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('theme-label').textContent = isDark ? 'Light Editorial' : 'Dark Command';
+      renderActiveViz();
+    }
+
+    function syncFilterDropdowns() {
+      const zoneSel = document.getElementById('filter-zone');
+      const clusterSel = document.getElementById('filter-cluster');
+      const prevZone = zoneSel.value;
+      const prevCluster = clusterSel.value;
+
+      const zones = Array.from(new Set(records.map(r => r.zone))).sort();
+      const clusters = Array.from(new Set(records.map(r => r.cluster))).sort();
+
+      zoneSel.innerHTML = '<option value="ALL">โซนการผลิต: ทุกโซน</option>' +
+        zones.map(z => `<option value="${z}">${z}</option>`).join('');
+      clusterSel.innerHTML = '<option value="ALL">คลัสเตอร์: ทั้งหมด</option>' +
+        clusters.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      if (zones.includes(prevZone)) zoneSel.value = prevZone;
+      if (clusters.includes(prevCluster)) clusterSel.value = prevCluster;
+    }
+
+    // =========================================================================
+    // 4. FILTERING ENGINE & CROSS-FACTORY DETECTION
+    // =========================================================================
+    function getCrossFactoryStrainsAndClusters(data) {
+      const strainPlants = {};
+      const clusterPlants = {};
+      data.forEach(r => {
+        if (!strainPlants[r.strainId]) strainPlants[r.strainId] = new Set();
+        strainPlants[r.strainId].add(r.plant);
+        if (!clusterPlants[r.cluster]) clusterPlants[r.cluster] = new Set();
+        clusterPlants[r.cluster].add(r.plant);
+      });
+      const crossStrains = new Set(Object.keys(strainPlants).filter(k => strainPlants[k].size > 1));
+      const crossClusters = new Set(Object.keys(clusterPlants).filter(k => clusterPlants[k].size > 1 && k !== 'Unique / Sporadic'));
+      return { crossStrains, crossClusters, strainPlants, clusterPlants };
+    }
+
+    function setFilter(group, val) {
+      filters[group] = val;
+      document.querySelectorAll(`[data-filter-group="${group}"]`).forEach(btn => {
+        const active = btn.dataset.filterVal === val;
+        btn.className = active
+          ? 'filter-pill px-2.5 py-1 rounded-lg font-bold transition bg-cyan-500 text-slate-950 shadow-xs'
+          : 'filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition';
+      });
+      applyFilters();
+    }
+
+    function applyFilters() {
+      filters.source = document.getElementById('filter-source').value;
+      filters.zone = document.getElementById('filter-zone').value;
+      filters.cluster = document.getElementById('filter-cluster').value;
+      filters.search = document.getElementById('global-search').value.trim().toLowerCase();
+
+      const { crossClusters } = getCrossFactoryStrainsAndClusters(records);
+
+      filteredRecords = records.filter(r => {
+        if (filters.plant !== 'ALL' && r.plant !== filters.plant) return false;
+        if (filters.zone !== 'ALL' && r.zone !== filters.zone) return false;
+        if (filters.cluster !== 'ALL' && r.cluster !== filters.cluster) return false;
+
+        const hasSup = Boolean(r.supplier && r.supplier.trim() !== '' && r.supplier !== '-');
+        if (filters.source === 'SUPPLIER' && !hasSup) return false;
+        if (filters.source === 'INTERNAL' && hasSup) return false;
+        if (filters.source === 'CROSS_FACTORY' && !crossClusters.has(r.cluster)) return false;
+
+        if (filters.search) {
+          const hay = `${r.strainId} ${r.cluster} ${r.typing} ${r.supplier} ${r.plant} ${r.zone} ${r.notes}`.toLowerCase();
+          if (!hay.includes(filters.search)) return false;
+        }
+        return true;
+      });
+
+      focusedNodeId = null;
+      document.getElementById('clear-focus-btn').classList.add('hidden');
+
+      updateMetrics();
+      renderActiveViz();
+      renderOverviewInspector();
+      renderModalTable();
+    }
+
+    function resetAllFilters() {
+      filters = { plant: 'ALL', source: 'ALL', zone: 'ALL', cluster: 'ALL', search: '' };
+      document.getElementById('filter-source').value = 'ALL';
+      document.getElementById('filter-zone').value = 'ALL';
+      document.getElementById('filter-cluster').value = 'ALL';
+      document.getElementById('global-search').value = '';
+      setFilter('plant', 'ALL');
+      showToast('ล้างตัวกรองทั้งหมดแล้ว', 'info');
+    }
+
+    function updateMetrics() {
+      const clusters = new Set(filteredRecords.map(r => r.cluster));
+      const strains = new Set(filteredRecords.map(r => r.strainId));
+      const suppliers = new Set(filteredRecords.map(r => r.supplier).filter(Boolean));
+      const { crossClusters } = getCrossFactoryStrainsAndClusters(filteredRecords);
+
+      document.getElementById('stat-clusters').textContent = clusters.size;
+      document.getElementById('stat-strains').textContent = strains.size;
+      document.getElementById('stat-suppliers').textContent = suppliers.size;
+      document.getElementById('stat-cross').textContent = crossClusters.size;
+      document.getElementById('total-records-count').textContent = records.length;
+    }
+
+    // =========================================================================
+    // 5. VISUALIZATION MODE SWITCHER & GRAPH MODEL
+    // =========================================================================
+    function switchVizMode(mode) {
+      vizMode = mode;
+      ['orbit', 'sankey', 'matrix'].forEach(m => {
+        const btn = document.getElementById(`tab-${m}`);
+        const active = m === mode;
+        btn.className = active
+          ? 'viz-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-violet-600 text-slate-900 dark:text-white shadow-xs'
+          : 'viz-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      });
+
+      const svgEl = document.getElementById('spatial-svg');
+      const matrixEl = document.getElementById('matrix-container');
+      const controlsEl = document.getElementById('svg-controls');
+      const hintEl = document.getElementById('viz-hint');
+
+      if (mode === 'matrix') {
+        svgEl.classList.add('hidden');
+        controlsEl.classList.add('hidden');
+        hintEl.classList.add('hidden');
+        matrixEl.classList.remove('hidden');
+      } else {
+        matrixEl.classList.add('hidden');
+        svgEl.classList.remove('hidden');
+        controlsEl.classList.remove('hidden');
+        hintEl.classList.remove('hidden');
+      }
+
+      renderActiveViz();
+    }
+
+    function buildUnifiedGraph(data) {
+      const nodes = new Map();
+      const links = new Map();
+      const { crossStrains, crossClusters } = getCrossFactoryStrainsAndClusters(data);
+
+      function upsertNode(id, label, type, weight, rec, extra = {}) {
+        if (!nodes.has(id)) {
+          nodes.set(id, { id, label, type, weight: 0, records: [], isAlert: false, ...extra });
+        }
+        const n = nodes.get(id);
+        n.weight += weight;
+        n.records.push(rec);
+        if (extra.isAlert) n.isAlert = true;
+      }
+
+      function upsertLink(source, target, weight, rec, isCross = false) {
+        const key = `${source}=>${target}`;
+        if (!links.has(key)) {
+          links.set(key, { id: key, source, target, weight: 0, records: [], isCross: false });
+        }
+        const l = links.get(key);
+        l.weight += weight;
+        l.records.push(rec);
+        if (isCross) l.isCross = true;
+      }
+
+      data.forEach(rec => {
+        const w = Number(rec.count) || 1;
+        const cId = `CLUSTER|${rec.cluster}`;
+        const sId = `STRAIN|${rec.strainId}`;
+        const pId = `PLANT|${rec.plant}`;
+        const zId = `ZONE|${rec.plant} • ${rec.zone}`;
+        const isCross = crossClusters.has(rec.cluster) || crossStrains.has(rec.strainId);
+
+        upsertNode(cId, rec.cluster, 'cluster', w, rec, { isAlert: crossClusters.has(rec.cluster) });
+        upsertNode(sId, rec.strainId, 'strain', w, rec, { isAlert: crossStrains.has(rec.strainId), typing: rec.typing });
+        upsertNode(pId, rec.plant, 'plant', w, rec);
+        upsertNode(zId, `${rec.zone} (${rec.plant.replace('โรงงาน ', 'F')})`, 'zone', w, rec, { rawZone: rec.zone, plant: rec.plant });
+
+        upsertLink(cId, sId, w, rec, isCross);
+        upsertLink(sId, pId, w, rec, isCross);
+        upsertLink(pId, zId, w, rec, isCross);
+
+        if (rec.supplier && rec.supplier.trim() !== '') {
+          const supId = `SUPPLIER|${rec.supplier}`;
+          upsertNode(supId, rec.supplier, 'supplier', w, rec, { isAlert: isCross });
+          upsertLink(supId, cId, w, rec, isCross);
+        }
+      });
+
+      return { nodes: Array.from(nodes.values()), links: Array.from(links.values()) };
+    }
+
+    function renderActiveViz() {
+      const emptyEl = document.getElementById('viz-empty');
+      if (filteredRecords.length === 0) {
+        emptyEl.classList.remove('hidden');
+        document.getElementById('spatial-svg').innerHTML = '';
+        document.getElementById('matrix-container').innerHTML = '';
+        return;
+      }
+      emptyEl.classList.add('hidden');
+
+      if (vizMode === 'orbit') renderOrbitMap();
+      else if (vizMode === 'sankey') renderSankeyFlow();
+      else if (vizMode === 'matrix') renderMatrixView();
+    }
+
+    // =========================================================================
+    // MODE A: RADIAL / CONCENTRIC ORBIT MAP (แผนผังวงโคจรเชื่อมโยงต้นทาง)
+    // =========================================================================
+    function renderOrbitMap() {
+      const svg = document.getElementById('spatial-svg');
+      const rect = svg.getBoundingClientRect();
+      const width = rect.width || 920;
+      const height = rect.height || 580;
+      const cx = width / 2;
+      const cy = height / 2;
+      const maxR = Math.min(cx, cy) - 58;
+      const isDark = document.documentElement.classList.contains('dark');
+
+      const graph = buildUnifiedGraph(filteredRecords);
+      const rCluster = maxR * 0.25;
+      const rStrain = maxR * 0.56;
+      const rOuter = maxR * 0.90;
+
+      // Group nodes into concentric rings
+      const clusterNodes = graph.nodes.filter(n => n.type === 'cluster').sort((a, b) => a.label.localeCompare(b.label));
+      const strainNodes = graph.nodes.filter(n => n.type === 'strain').sort((a, b) => a.label.localeCompare(b.label));
+      const outerNodes = [
+        ...graph.nodes.filter(n => n.type === 'supplier').sort((a, b) => a.label.localeCompare(b.label)),
+        ...graph.nodes.filter(n => n.type === 'plant').sort((a, b) => a.label.localeCompare(b.label))
+      ];
+      // Zone nodes orbit just outside their respective Plant or in outer sub-arc
+      const zoneNodes = graph.nodes.filter(n => n.type === 'zone').sort((a, b) => a.id.localeCompare(b.id));
+
+      function placeOnCircle(list, radius, startAngle = -Math.PI / 2, endAngle = Math.PI * 1.5) {
+        const span = endAngle - startAngle;
+        list.forEach((n, idx) => {
+          const angle = list.length === 1 ? startAngle : startAngle + (span / list.length) * idx;
+          n.x = cx + radius * Math.cos(angle);
+          n.y = cy + radius * Math.sin(angle);
+          n.angle = angle;
+        });
+      }
+
+      placeOnCircle(clusterNodes, rCluster, -Math.PI * 0.4, Math.PI * 1.6);
+      placeOnCircle(strainNodes, rStrain, -Math.PI * 0.5, Math.PI * 1.5);
+      // Suppliers on Left Hemisphere (110° to 250°), Plants 1-5 on Right Hemisphere (-70° to 70°)
+      const suppliers = outerNodes.filter(n => n.type === 'supplier');
+      const plants = outerNodes.filter(n => n.type === 'plant');
+      placeOnCircle(suppliers, rOuter * 0.94, Math.PI * 0.68, Math.PI * 1.32);
+      placeOnCircle(plants, rOuter * 0.86, -Math.PI * 0.36, Math.PI * 0.36);
+      placeOnCircle(zoneNodes, maxR * 1.03, -Math.PI * 0.44, Math.PI * 0.44);
+
+      const nodeById = new Map(graph.nodes.map(n => [n.id, n]));
+      const ringStroke = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.09)';
+      const labelColor = isDark ? '#E2E8F0' : '#1E293B';
+      const labelHalo = isDark ? '#0B0F19' : '#FFFFFF';
+
+      let html = `<g id="viewport-transform" transform="translate(${transform.x},${transform.y}) scale(${transform.k})">`;
+
+      // Concentric Orbit Guide Rings & Labels
+      const rings = [
+        { r: rCluster, title: 'CORE: GENETIC CLUSTERS' },
+        { r: rStrain, title: 'MID ORBIT: LISTERIA STRAINS' },
+        { r: rOuter * 0.9, title: 'PERIMETER: SUPPLIERS (LEFT) & FACTORIES 1–5 / ZONES (RIGHT)' }
+      ];
+      rings.forEach(ring => {
+        html += `<circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="${ringStroke}" stroke-width="1.2" stroke-dasharray="4 4" />`;
+        html += `<text x="${cx}" y="${cy - ring.r - 6}" text-anchor="middle" font-size="9" font-family="JetBrains Mono" font-weight="600" fill="${isDark ? '#64748B' : '#94A3B8'}">${ring.title}</text>`;
+      });
+
+      // Curved Bezier Arcs pulled toward center/mid-control
+      html += `<g class="arcs-layer">`;
+      graph.links.forEach(link => {
+        const s = nodeById.get(link.source);
+        const t = nodeById.get(link.target);
+        if (!s || !t) return;
+        const ctrlX = (s.x + t.x) * 0.42 + cx * 0.16;
+        const ctrlY = (s.y + t.y) * 0.42 + cy * 0.16;
+        const strokeColor = link.isCross ? '#F43F5E' : (isDark ? '#38BDF8' : '#6366F1');
+        const strokeW = Math.min(6.5, 1.5 + link.weight * 0.65);
+        html += `<path class="viz-arc" data-link-id="${link.id}" data-source="${link.source}" data-target="${link.target}"
+          d="M ${s.x.toFixed(1)} ${s.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${t.x.toFixed(1)} ${t.y.toFixed(1)}"
+          fill="none" stroke="${strokeColor}" stroke-width="${strokeW}" stroke-opacity="${link.isCross ? 0.55 : 0.32}" stroke-linecap="round" />`;
+      });
+      html += `</g>`;
+
+      // Nodes Layer
+      html += `<g class="nodes-layer">`;
+      graph.nodes.forEach(n => {
+        if (n.x === undefined) return;
+        const color = PALETTE[n.type].hex;
+        const r = Math.min(20, 10 + Math.sqrt(n.weight) * 2.4);
+        const shortLabel = n.label.length > 22 ? n.label.slice(0, 20) + '…' : n.label;
+
+        html += `<g class="viz-node" data-node-id="${n.id}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})"
+          onmouseenter="handleNodeHover('${encodeURIComponent(n.id)}')"
+          onmouseleave="handleNodeLeave()"
+          onclick="handleNodeClick(event, '${encodeURIComponent(n.id)}')">`;
+
+        if (n.isAlert) {
+          html += `<circle r="${r + 5}" fill="none" stroke="#F43F5E" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.85" />`;
+        }
+
+        if (n.type === 'supplier' || n.type === 'plant') {
+          html += `<rect x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}" rx="6" fill="${color}" stroke="${labelHalo}" stroke-width="2" />`;
+        } else {
+          html += `<circle r="${r}" fill="${color}" stroke="${labelHalo}" stroke-width="2" />`;
+        }
+
+        html += `<text text-anchor="middle" dy="0.35em" fill="#FFFFFF" font-size="10" font-family="JetBrains Mono" font-weight="700">${n.weight}</text>`;
+        html += `<text text-anchor="middle" y="${r + 13}" font-size="10.5" font-weight="600" fill="${labelColor}" stroke="${labelHalo}" stroke-width="3" paint-order="stroke">${escapeHtml(shortLabel)}</text>`;
+        html += `</g>`;
+      });
+      html += `</g></g>`;
+
+      svg.innerHTML = html;
+      if (focusedNodeId) applyFocusHighlight(focusedNodeId, graph);
+    }
+
+    // =========================================================================
+    // MODE B: PROPORTIONAL SANKEY FLOW DIAGRAM (แผนผังกระแสการแพร่กระจาย)
+    // =========================================================================
+    function renderSankeyFlow() {
+      const svg = document.getElementById('spatial-svg');
+      const rect = svg.getBoundingClientRect();
+      const width = rect.width || 920;
+      const height = rect.height || 580;
+      const isDark = document.documentElement.classList.contains('dark');
+
+      const graph = buildUnifiedGraph(filteredRecords);
+      // 5 Columns: 0=Supplier (or Internal Origin), 1=Cluster, 2=Strain, 3=Factory 1-5, 4=Zone
+      const cols = [[], [], [], [], []];
+      const hasInternal = filteredRecords.some(r => !r.supplier || r.supplier.trim() === '');
+
+      graph.nodes.forEach(n => {
+        if (n.type === 'supplier') cols[0].push(n);
+        else if (n.type === 'cluster') cols[1].push(n);
+        else if (n.type === 'strain') cols[2].push(n);
+        else if (n.type === 'plant') cols[3].push(n);
+        else if (n.type === 'zone') cols[4].push(n);
+      });
+
+      // Add virtual "แหล่งภายในโรงงาน (Non-Supplier)" node if needed so flow from Col 0 is complete
+      const linksCopy = graph.links.map(l => ({ ...l }));
+      if (hasInternal) {
+        const internalRecords = filteredRecords.filter(r => !r.supplier || r.supplier.trim() === '');
+        const internalWeight = internalRecords.reduce((s, r) => s + (Number(r.count) || 1), 0);
+        const intId = 'INTERNAL|ภายในโรงงาน';
+        cols[0].push({ id: intId, label: 'แหล่งภายในโรงงาน (ไม่พบซัพพลายเออร์)', type: 'supplier', weight: internalWeight, records: internalRecords, isInternalOrigin: true });
+        graph.nodes.push(cols[0][cols[0].length - 1]);
+
+        const clusterInternalWeights = {};
+        internalRecords.forEach(r => {
+          const cid = `CLUSTER|${r.cluster}`;
+          clusterInternalWeights[cid] = (clusterInternalWeights[cid] || 0) + (Number(r.count) || 1);
+        });
+        Object.entries(clusterInternalWeights).forEach(([cid, w]) => {
+          linksCopy.push({ id: `${intId}=>${cid}`, source: intId, target: cid, weight: w, isCross: false });
+        });
+      }
+
+      const padX = Math.max(75, width * 0.08);
+      const padTop = 44;
+      const padBottom = 26;
+      const usableW = width - padX * 2;
+      const usableH = height - padTop - padBottom;
+      const colTitles = ['1. แหล่งต้นทาง / ซัพพลายเออร์', '2. คลัสเตอร์พันธุกรรม', '3. สายพันธุ์ (STRAIN)', '4. โรงงาน 1–5', '5. โซนพื้นที่ตรวจพบ'];
+
+      cols.forEach((colNodes, cIdx) => {
+        colNodes.sort((a, b) => b.weight - a.weight);
+        const x = padX + (usableW / 4) * cIdx;
+        const totalW = colNodes.reduce((s, n) => s + n.weight, 0) || 1;
+        const gap = Math.min(16, Math.max(6, (usableH * 0.28) / Math.max(1, colNodes.length)));
+        const availH = Math.max(80, usableH - gap * Math.max(0, colNodes.length - 1));
+
+        let curY = padTop;
+        colNodes.forEach(n => {
+          const h = Math.max(18, (n.weight / totalW) * availH);
+          n.x = x;
+          n.y = curY;
+          n.h = h;
+          n.cy = curY + h / 2;
+          n.outOffset = 0;
+          n.inOffset = 0;
+          curY += h + gap;
+        });
+      });
+
+      const nodeById = new Map(graph.nodes.map(n => [n.id, n]));
+      const labelColor = isDark ? '#F1F5F9' : '#0F172A';
+      const labelHalo = isDark ? '#0B0F19' : '#FFFFFF';
+
+      let html = `<g id="viewport-transform" transform="translate(${transform.x},${transform.y}) scale(${transform.k})">`;
+
+      // Column Headers
+      colTitles.forEach((title, idx) => {
+        const x = padX + (usableW / 4) * idx;
+        html += `<text x="${x}" y="22" text-anchor="middle" font-size="10.5" font-weight="700" fill="${isDark ? '#94A3B8' : '#475569'}">${title}</text>`;
+      });
+
+      // Proportional Ribbons
+      html += `<g class="arcs-layer">`;
+      linksCopy.forEach(link => {
+        const s = nodeById.get(link.source);
+        const t = nodeById.get(link.target);
+        if (!s || !t || s.x === undefined || t.x === undefined) return;
+
+        const ribbonH = Math.max(4, Math.min(s.h, t.h, (link.weight / Math.max(1, s.weight)) * s.h));
+        const y1 = s.y + s.outOffset + ribbonH / 2;
+        const y2 = t.y + t.inOffset + ribbonH / 2;
+        s.outOffset += ribbonH * 0.85;
+        t.inOffset += ribbonH * 0.85;
+
+        const midX = (s.x + t.x) / 2;
+        const color = link.isCross ? '#F43F5E' : PALETTE[s.type]?.hex || '#38BDF8';
+
+        html += `<path class="viz-arc" data-link-id="${link.id}" data-source="${link.source}" data-target="${link.target}"
+          d="M ${s.x + 9} ${y1.toFixed(1)} C ${midX.toFixed(1)} ${y1.toFixed(1)}, ${midX.toFixed(1)} ${y2.toFixed(1)}, ${t.x - 9} ${y2.toFixed(1)}"
+          fill="none" stroke="${color}" stroke-width="${ribbonH.toFixed(1)}" stroke-opacity="${link.isCross ? 0.52 : 0.34}" />`;
+      });
+      html += `</g>`;
+
+      // Sankey Vertical Bars & Labels
+      html += `<g class="nodes-layer">`;
+      graph.nodes.forEach(n => {
+        if (n.x === undefined) return;
+        const fill = n.isInternalOrigin ? '#64748B' : PALETTE[n.type].hex;
+        const shortLabel = n.label.length > 22 ? n.label.slice(0, 20) + '…' : n.label;
+
+        html += `<g class="viz-node" data-node-id="${n.id}"
+          onmouseenter="handleNodeHover('${encodeURIComponent(n.id)}')"
+          onmouseleave="handleNodeLeave()"
+          onclick="handleNodeClick(event, '${encodeURIComponent(n.id)}')">`;
+
+        html += `<rect x="${n.x - 8}" y="${n.y.toFixed(1)}" width="16" height="${n.h.toFixed(1)}" rx="5" fill="${fill}" stroke="${labelHalo}" stroke-width="1.5" />`;
+        html += `<text x="${n.x}" y="${(n.y - 5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${labelColor}" stroke="${labelHalo}" stroke-width="3" paint-order="stroke">${escapeHtml(shortLabel)} (${n.weight})</text>`;
+        html += `</g>`;
+      });
+      html += `</g></g>`;
+
+      svg.innerHTML = html;
+      if (focusedNodeId) applyFocusHighlight(focusedNodeId, { nodes: graph.nodes, links: linksCopy });
+    }
+
+    // =========================================================================
+    // MODE C: FACTORY × CLUSTER HEATMAP MATRIX (เมทริกซ์ความเชื่อมโยงข้ามโรงงาน)
+    // =========================================================================
+    function renderMatrixView() {
+      const container = document.getElementById('matrix-container');
+      const { crossClusters } = getCrossFactoryStrainsAndClusters(filteredRecords);
+
+      const clusters = Array.from(new Set(filteredRecords.map(r => r.cluster))).sort();
+      const factories = ['โรงงาน 1', 'โรงงาน 2', 'โรงงาน 3', 'โรงงาน 4', 'โรงงาน 5'];
+      const suppliers = Array.from(new Set(filteredRecords.map(r => r.supplier).filter(Boolean))).sort();
+
+      // Build lookup: cluster -> entity -> { count, zones: Set, strains: Set }
+      const cellData = {};
+      clusters.forEach(c => { cellData[c] = {}; });
+
+      filteredRecords.forEach(r => {
+        const w = Number(r.count) || 1;
+        if (!cellData[r.cluster][r.plant]) cellData[r.cluster][r.plant] = { count: 0, zones: new Set(), strains: new Set() };
+        cellData[r.cluster][r.plant].count += w;
+        cellData[r.cluster][r.plant].zones.add(r.zone);
+        cellData[r.cluster][r.plant].strains.add(r.strainId);
+
+        if (r.supplier) {
+          if (!cellData[r.cluster][r.supplier]) cellData[r.cluster][r.supplier] = { count: 0, zones: new Set(), strains: new Set() };
+          cellData[r.cluster][r.supplier].count += w;
+          cellData[r.cluster][r.supplier].strains.add(r.strainId);
+        }
+      });
+
+      let html = `
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">ตารางเมทริกซ์เปรียบเทียบคลัสเตอร์ × โรงงาน 1–5 และซัพพลายเออร์</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">คลิกที่ช่องตัวเลขเพื่อตรวจสอบโซนและสายพันธุ์ที่ตรวจพบ • แถบสีแดงแสดงคลัสเตอร์ที่พบข้ามมากกว่า 1 โรงงาน</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
+                <th class="p-3 text-left font-bold sticky left-0 bg-slate-100 dark:bg-slate-900 z-10">กลุ่มคลัสเตอร์ (Cluster)</th>
+                ${factories.map(f => `<th class="p-3 text-center font-bold text-cyan-700 dark:text-cyan-400 border-l border-slate-200/70 dark:border-slate-800">${f}</th>`).join('')}
+                ${suppliers.map(s => `<th class="p-3 text-center font-bold text-amber-700 dark:text-amber-400 border-l border-slate-200/70 dark:border-slate-800 min-w-[130px]">${escapeHtml(s.split(' ')[0])}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800">
+      `;
+
+      clusters.forEach(c => {
+        const isCross = crossClusters.has(c);
+        html += `<tr class="hover:bg-slate-50/80 dark:hover:bg-slate-900/40 transition">
+          <td class="p-3 font-bold sticky left-0 bg-white dark:bg-[#0B0F19] z-10 border-r border-slate-200/70 dark:border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${isCross ? 'bg-rose-500' : 'bg-violet-500'}"></span>
+              <span class="text-slate-900 dark:text-white">${escapeHtml(c)}</span>
+              ${isCross ? '<span class="px-1.5 py-0.5 text-[10px] rounded bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">ข้ามโรงงาน</span>' : ''}
+            </div>
+          </td>`;
+
+        // Factory Cells
+        factories.forEach(f => {
+          const info = cellData[c][f];
+          if (!info) {
+            html += `<td class="p-3 text-center text-slate-300 dark:text-slate-700 border-l border-slate-200/50 dark:border-slate-800/60">—</td>`;
+          } else {
+            const intensity = info.count >= 5 ? 'bg-cyan-500 text-slate-950 font-extrabold' : info.count >= 3 ? 'bg-cyan-500/35 text-cyan-900 dark:text-cyan-100 font-bold' : 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 font-semibold';
+            const zonesList = Array.from(info.zones).join(', ');
+            html += `<td onclick="inspectMatrixCell('${escapeHtml(c)}', '${escapeHtml(f)}')" class="p-2.5 text-center border-l border-slate-200/50 dark:border-slate-800/60 cursor-pointer hover:ring-2 hover:ring-cyan-400 transition ${intensity}">
+              <div class="font-mono text-sm">${info.count}</div>
+              <div class="text-[10px] opacity-85 truncate max-w-[120px] mx-auto" title="${escapeHtml(zonesList)}">${escapeHtml(zonesList)}</div>
+            </td>`;
+          }
+        });
+
+        // Supplier Cells
+        suppliers.forEach(s => {
+          const info = cellData[c][s];
+          if (!info) {
+            html += `<td class="p-3 text-center text-slate-300 dark:text-slate-700 border-l border-slate-200/50 dark:border-slate-800/60">—</td>`;
+          } else {
+            html += `<td onclick="inspectMatrixCell('${escapeHtml(c)}', '${escapeHtml(s)}')" class="p-2.5 text-center border-l border-slate-200/50 dark:border-slate-800/60 cursor-pointer bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold hover:ring-2 hover:ring-amber-400 transition">
+              <div class="font-mono text-sm">${info.count}</div>
+              <div class="text-[10px] opacity-80">เชื่อมโยงต้นทาง</div>
+            </td>`;
+          }
+        });
+
+        html += `</tr>`;
+      });
+
+      html += `</tbody></table></div>`;
+      container.innerHTML = html;
+    }
+
+    function inspectMatrixCell(cluster, entity) {
+      const matched = filteredRecords.filter(r => r.cluster === cluster && (r.plant === entity || r.supplier === entity));
+      if (matched.length > 0) {
+        renderCustomInvestigation(`${cluster} × ${entity}`, 'ผลการวิเคราะห์เมทริกซ์', matched);
+      }
+    }
+
+    // =========================================================================
+    // 6. NODE INTERACTION, PATH TRACING & RIGHT INVESTIGATION DRAWER
+    // =========================================================================
+    function getConnectedSubgraph(startId, graph) {
+      const visitedNodes = new Set([startId]);
+      const visitedLinks = new Set();
+
+      // Forward traversal
+      let q = [startId];
+      while (q.length) {
+        const cur = q.shift();
+        graph.links.forEach(l => {
+          if (l.source === cur) {
+            visitedLinks.add(l.id);
+            if (!visitedNodes.has(l.target)) { visitedNodes.add(l.target); q.push(l.target); }
+          }
+        });
+      }
+      // Backward traversal
+      q = [startId];
+      while (q.length) {
+        const cur = q.shift();
+        graph.links.forEach(l => {
+          if (l.target === cur) {
+            visitedLinks.add(l.id);
+            if (!visitedNodes.has(l.source)) { visitedNodes.add(l.source); q.push(l.source); }
+          }
+        });
+      }
+      return { visitedNodes, visitedLinks };
+    }
+
+    function applyFocusHighlight(nodeId, graph) {
+      const { visitedNodes, visitedLinks } = getConnectedSubgraph(nodeId, graph);
+      document.querySelectorAll('.viz-node').forEach(el => {
+        const id = el.getAttribute('data-node-id');
+        el.classList.toggle('dimmed', !visitedNodes.has(id));
+        el.classList.toggle('active-glow', id === nodeId);
+      });
+      document.querySelectorAll('.viz-arc').forEach(el => {
+        const lid = el.getAttribute('data-link-id');
+        const active = visitedLinks.has(lid);
+        el.classList.toggle('dimmed', !active);
+        if (active) el.setAttribute('stroke-opacity', '0.92');
+      });
+    }
+
+    function handleNodeHover(encodedId) {
+      if (focusedNodeId) return;
+      const nodeId = decodeURIComponent(encodedId);
+      const graph = buildUnifiedGraph(filteredRecords);
+      applyFocusHighlight(nodeId, graph);
+    }
+
+    function handleNodeLeave() {
+      if (focusedNodeId) return;
+      document.querySelectorAll('.viz-node').forEach(el => el.classList.remove('dimmed', 'active-glow'));
+      document.querySelectorAll('.viz-arc').forEach(el => {
+        el.classList.remove('dimmed');
+        el.setAttribute('stroke-opacity', '0.36');
+      });
+    }
+
+    function handleNodeClick(event, encodedId) {
+      event.stopPropagation();
+      const nodeId = decodeURIComponent(encodedId);
+      focusedNodeId = nodeId;
+      document.getElementById('clear-focus-btn').classList.remove('hidden');
+
+      const graph = buildUnifiedGraph(filteredRecords);
+      applyFocusHighlight(nodeId, graph);
+
+      const node = graph.nodes.find(n => n.id === nodeId);
+      if (node) {
+        renderCustomInvestigation(node.label, PALETTE[node.type]?.label || 'รายละเอียดโหนด', node.records, node.type);
+      }
+    }
+
+    function clearFocus() {
+      focusedNodeId = null;
+      document.getElementById('clear-focus-btn').classList.add('hidden');
+      handleNodeLeave();
+      renderOverviewInspector();
+    }
+
+    function renderOverviewInspector() {
+      const badge = document.getElementById('drawer-type-badge');
+      const body = document.getElementById('investigation-drawer-body');
+      badge.textContent = 'สรุปภาพรวมระบบ';
+      badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+
+      const { crossClusters, clusterPlants } = getCrossFactoryStrainsAndClusters(filteredRecords);
+      const alertClusters = Array.from(crossClusters);
+
+      body.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-gradient-to-br from-violet-500/10 via-fuchsia-500/5 to-cyan-500/10 border border-violet-500/25 space-y-1.5">
+          <p class="text-xs font-bold text-violet-700 dark:text-violet-300">🧭 โหมดสืบค้นเชิงพื้นที่และพันธุกรรม</p>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            คลิกที่โหนด <strong>คลัสเตอร์</strong>, <strong>สายพันธุ์</strong>, <strong>โรงงาน 1–5</strong> หรือ <strong>ซัพพลายเออร์</strong> บนแผนผังเพื่อดูเส้นทางเชื่อมโยงต้นน้ำ–ปลายน้ำและบันทึกการสอบสวนเชื้อ
+          </p>
+        </div>
+
+        <!-- Cross-Factory Alerts Section -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              ⚠️ แจ้งเตือนคลัสเตอร์ข้ามโรงงาน (${alertClusters.length})
+            </h3>
+          </div>
+          ${alertClusters.length ? alertClusters.map(c => {
+            const plants = Array.from(clusterPlants[c]).sort().join(' • ');
+            const recs = filteredRecords.filter(r => r.cluster === c);
+            const sups = Array.from(new Set(recs.map(r => r.supplier).filter(Boolean)));
+            return `
+              <div onclick="focusByCluster('${escapeHtml(c)}')" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:border-rose-500 cursor-pointer transition space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-rose-700 dark:text-rose-300">${escapeHtml(c)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">Cross-Factory</span>
+                </div>
+                <p class="text-xs font-semibold text-slate-800 dark:text-slate-200">${escapeHtml(plants)}</p>
+                <p class="text-[11px] text-amber-700 dark:text-amber-300">
+                  ต้นทาง: ${sups.length ? escapeHtml(sups.join(', ')) : 'อยู่ระหว่างสืบค้นต้นทาง'}
+                </p>
+              </div>
+            `;
+          }).join('') : '<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-100/70 dark:bg-slate-900/60">ไม่พบคลัสเตอร์ข้ามโรงงานในชุดข้อมูลที่กรอง</p>'}
+        </div>
+
+        <!-- Zone Breakdown -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">การกระจายตัวตามโซนพื้นที่</h3>
+          ${renderZoneBars(filteredRecords)}
+        </div>
+      `;
+    }
+
+    function renderZoneBars(data) {
+      const zoneCounts = {};
+      let max = 1;
+      data.forEach(r => {
+        const w = Number(r.count) || 1;
+        zoneCounts[r.zone] = (zoneCounts[r.zone] || 0) + w;
+        if (zoneCounts[r.zone] > max) max = zoneCounts[r.zone];
+      });
+      const sorted = Object.entries(zoneCounts).sort((a, b) => b[1] - a[1]);
+      if (!sorted.length) return '<p class="text-xs text-slate-400">ไม่มีข้อมูล</p>';
+
+      return sorted.map(([zone, cnt]) => {
+        const pct = Math.round((cnt / max) * 100);
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200/60 dark:border-slate-800 space-y-1">
+            <div class="flex justify-between text-xs">
+              <span class="font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(zone)}</span>
+              <span class="font-mono font-bold text-cyan-600 dark:text-cyan-400">${cnt} isolates</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-400" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderCustomInvestigation(title, categoryLabel, recs, nodeType = 'cluster') {
+      const badge = document.getElementById('drawer-type-badge');
+      const body = document.getElementById('investigation-drawer-body');
+      const style = PALETTE[nodeType] || PALETTE.cluster;
+
+      badge.textContent = categoryLabel;
+      badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${style.badge}`;
+
+      const plants = Array.from(new Set(recs.map(r => r.plant))).sort();
+      const zones = Array.from(new Set(recs.map(r => `${r.plant} (${r.zone})`)));
+      const suppliers = Array.from(new Set(recs.map(r => r.supplier).filter(Boolean)));
+      const clusters = Array.from(new Set(recs.map(r => r.cluster)));
+      const totalIsolates = recs.reduce((s, r) => s + (Number(r.count) || 1), 0);
+      const isCrossFactory = plants.length > 1;
+
+      // Visual Mini-Timeline / Path Summary
+      const originText = suppliers.length ? suppliers.join(', ') : 'แหล่งภายในโรงงาน (Environmental Swab)';
+      const pathSummary = `${originText} → ${clusters.join(', ')} → ${zones.join(' & ')}`;
+
+      body.innerHTML = `
+        <div class="p-4 rounded-xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${categoryLabel}</span>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white mt-0.5">${escapeHtml(title)}</h3>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold text-cyan-600 dark:text-cyan-400">
+              ${totalIsolates} isolates
+            </span>
+          </div>
+
+          ${isCrossFactory ? `
+            <div class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+              <span>⚠️ Cross-Factory Alert: พบการเชื่อมโยงข้าม ${plants.length} โรงงาน (${plants.join(', ')})</span>
+            </div>
+          ` : ''}
+
+          <!-- Visual Path Summary -->
+          <div class="p-2.5 rounded-lg bg-white/80 dark:bg-[#0B0F19] border border-slate-200/80 dark:border-slate-800 text-[11px] space-y-1">
+            <span class="font-bold text-violet-600 dark:text-violet-400 block">เส้นทางเชื่อมโยง (Transmission Path):</span>
+            <p class="font-medium text-slate-700 dark:text-slate-300 leading-relaxed">${escapeHtml(pathSummary)}</p>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            บันทึกตัวอย่างที่เกี่ยวข้อง (${recs.length} รายการ)
+          </h4>
+          ${recs.map(r => `
+            <div class="p-3 rounded-xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-mono font-bold text-fuchsia-600 dark:text-fuchsia-400">${escapeHtml(r.strainId)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-500/15 text-violet-700 dark:text-violet-300">${escapeHtml(r.cluster)}</span>
+              </div>
+              <div class="font-semibold text-slate-800 dark:text-slate-200">
+                <span class="text-cyan-700 dark:text-cyan-400">${escapeHtml(r.plant)}</span> • ${escapeHtml(r.zone)}
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 flex justify-between">
+                <span>Typing: ${escapeHtml(r.typing || '-')}</span>
+                <span>วันที่: ${escapeHtml(r.date)} (${r.count}x)</span>
+              </div>
+              <div class="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
+                ต้นทาง: ${r.supplier ? escapeHtml(r.supplier) : 'ไม่พบเชื่อมโยงซัพพลายเออร์ (พบในโรงงาน)'}
+              </div>
+              ${r.notes ? `<p class="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-950/70 p-2 rounded-lg mt-1">${escapeHtml(r.notes)}</p>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function focusByCluster(clusterName) {
+      if (vizMode === 'matrix') switchVizMode('orbit');
+      const nodeId = `CLUSTER|${clusterName}`;
+      const graph = buildUnifiedGraph(filteredRecords);
+      focusedNodeId = nodeId;
+      document.getElementById('clear-focus-btn').classList.remove('hidden');
+      applyFocusHighlight(nodeId, graph);
+      const node = graph.nodes.find(n => n.id === nodeId);
+      if (node) renderCustomInvestigation(node.label, PALETTE.cluster.label, node.records, 'cluster');
+    }
+
+    // =========================================================================
+    // 7. SVG ZOOM & PAN INTERACTIONS
+    // =========================================================================
+    function initCanvasInteractions() {
+      const svg = document.getElementById('spatial-svg');
+
+      svg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        adjustZoom(factor);
+      }, { passive: false });
+
+      svg.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.viz-node')) return;
+        isDraggingCanvas = true;
+        dragStart = { x: e.clientX - transform.x, y: e.clientY - transform.y };
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDraggingCanvas) return;
+        transform.x = e.clientX - dragStart.x;
+        transform.y = e.clientY - dragStart.y;
+        updateSvgTransform();
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDraggingCanvas = false;
+      });
+
+      svg.addEventListener('click', (e) => {
+        if (e.target.id === 'spatial-svg') clearFocus();
+      });
+    }
+
+    function adjustZoom(factor) {
+      transform.k = Math.min(2.6, Math.max(0.45, transform.k * factor));
+      updateSvgTransform();
+    }
+
+    function resetViewTransform() {
+      transform = { x: 0, y: 0, k: 1 };
+      updateSvgTransform();
+    }
+
+    function updateSvgTransform() {
+      const g = document.getElementById('viewport-transform');
+      if (g) g.setAttribute('transform', `translate(${transform.x},${transform.y}) scale(${transform.k})`);
+    }
+
+    // =========================================================================
+    // 8. DATA MODAL, ADD FORM & CSV IMPORT/EXPORT
+    // =========================================================================
+    function openDataModal(tab = 'table') {
+      document.getElementById('data-modal').classList.remove('hidden');
+      switchModalTab(tab);
+      renderModalTable();
+    }
+
+    function closeDataModal() {
+      document.getElementById('data-modal').classList.add('hidden');
+    }
+
+    function switchModalTab(tab) {
+      const isTable = tab === 'table';
+      document.getElementById('modal-view-table').classList.toggle('hidden', !isTable);
+      document.getElementById('modal-view-add').classList.toggle('hidden', isTable);
+      document.getElementById('modal-tab-table').className = isTable
+        ? 'px-3 py-1 rounded-lg font-bold bg-white dark:bg-violet-600 text-slate-900 dark:text-white'
+        : 'px-3 py-1 rounded-lg font-semibold text-slate-600 dark:text-slate-300';
+      document.getElementById('modal-tab-add').className = !isTable
+        ? 'px-3 py-1 rounded-lg font-bold bg-white dark:bg-violet-600 text-slate-900 dark:text-white'
+        : 'px-3 py-1 rounded-lg font-semibold text-slate-600 dark:text-slate-300';
+    }
+
+    function renderModalTable() {
+      const tbody = document.getElementById('modal-table-body');
+      document.getElementById('modal-table-count').textContent = filteredRecords.length;
+      tbody.innerHTML = filteredRecords.map(r => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-900/60">
+          <td class="py-2.5 px-3 font-mono font-bold text-fuchsia-600 dark:text-fuchsia-400">${escapeHtml(r.strainId)}</td>
+          <td class="py-2.5 px-3 font-semibold text-violet-600 dark:text-violet-300">${escapeHtml(r.cluster)}</td>
+          <td class="py-2.5 px-3 text-slate-500">${escapeHtml(r.typing || '-')}</td>
+          <td class="py-2.5 px-3 text-amber-700 dark:text-amber-300">${r.supplier ? escapeHtml(r.supplier) : '<span class="text-slate-400">—</span>'}</td>
+          <td class="py-2.5 px-3 font-semibold text-cyan-700 dark:text-cyan-400">${escapeHtml(r.plant)}</td>
+          <td class="py-2.5 px-3">${escapeHtml(r.zone)}</td>
+          <td class="py-2.5 px-3 text-center font-mono font-bold">${r.count}</td>
+          <td class="py-2.5 px-3 text-slate-500">${escapeHtml(r.date)}</td>
+          <td class="py-2.5 px-3 text-right">
+            <button onclick="locateStrainFromModal('${escapeHtml(r.strainId)}')" class="px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold hover:bg-cyan-500/25">
+              ดูบนผัง
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function locateStrainFromModal(strainId) {
+      closeDataModal();
+      if (vizMode === 'matrix') switchVizMode('orbit');
+      const nodeId = `STRAIN|${strainId}`;
+      const graph = buildUnifiedGraph(filteredRecords);
+      focusedNodeId = nodeId;
+      document.getElementById('clear-focus-btn').classList.remove('hidden');
+      applyFocusHighlight(nodeId, graph);
+      const node = graph.nodes.find(n => n.id === nodeId);
+      if (node) renderCustomInvestigation(node.label, PALETTE.strain.label, node.records, 'strain');
+    }
+
+    function handleAddSample(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const newRec = {
+        id: Date.now(),
+        strainId: fd.get('strainId').trim(),
+        cluster: fd.get('cluster').trim(),
+        typing: fd.get('typing').trim() || '-',
+        supplier: fd.get('supplier').trim(),
+        plant: fd.get('plant'),
+        zone: fd.get('zone'),
+        count: parseInt(fd.get('count'), 10) || 1,
+        date: fd.get('date') || '2026-12-03',
+        notes: fd.get('notes').trim()
+      };
+      records.unshift(newRec);
+      e.target.reset();
+      syncFilterDropdowns();
+      applyFilters();
+      closeDataModal();
+      showToast(`เพิ่มสายพันธุ์ ${newRec.strainId} เข้าสู่แผนผังแล้ว`, 'success');
+    }
+
+    function downloadCSVTemplate() {
+      const headers = ['strainId', 'cluster', 'typing', 'supplier', 'plant', 'zone', 'count', 'date', 'notes'];
+      const rows = [
+        ['LM-2026-20', 'Cluster CL-01', '1/2a • WGS-ST155', 'ซัพพลายเออร์ A (เนื้อไก่สด)', 'โรงงาน 1', 'พื้นที่รับวัตถุดิบ', '2', '2026-12-03', 'ตัวอย่างข้อมูล CSV'],
+        ['LM-2026-21', 'Cluster CL-02', '4b • cgMLST-CT88', '', 'โรงงาน 3', 'ท่อระบายน้ำ / พื้นเปียก', '3', '2026-12-03', 'ไม่พบเชื่อมโยงซัพพลายเออร์']
+      ];
+      const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'listeria_biotrace_template.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดแบบฟอร์ม CSV เรียบร้อยแล้ว', 'success');
+    }
+
+    function handleCSVUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = e.target.result.replace(/\r/g, '').split('\n').filter(l => l.trim());
+        if (lines.length < 2) return showToast('ไฟล์ CSV ไม่มีข้อมูล', 'error');
+        const parseLine = (line) => {
+          const out = []; let cur = ''; let q = false;
+          for (let ch of line) {
+            if (ch === '"') q = !q;
+            else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+            else cur += ch;
+          }
+          out.push(cur.trim());
+          return out;
+        };
+        const headers = parseLine(lines[0]).map(h => h.replace(/^\uFEFF/, ''));
+        const imported = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseLine(lines[i]);
+          const obj = {};
+          headers.forEach((h, idx) => obj[h] = cols[idx] || '');
+          if (obj.strainId && obj.plant) {
+            imported.push({
+              id: i,
+              strainId: obj.strainId,
+              cluster: obj.cluster || 'Unique / Sporadic',
+              typing: obj.typing || obj.serotype || '-',
+              supplier: (obj.supplier && !obj.supplier.includes('ไม่พบ')) ? obj.supplier : '',
+              plant: obj.plant,
+              zone: obj.zone || 'ไม่ระบุโซน',
+              count: parseInt(obj.count, 10) || 1,
+              date: obj.date || obj.lastDate || '-',
+              notes: obj.notes || ''
+            });
+          }
+        }
+        if (!imported.length) return showToast('รูปแบบคอลัมน์ CSV ไม่ถูกต้อง', 'error');
+        records = imported;
+        document.getElementById('dataset-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span> ไฟล์นำเข้า: ${escapeHtml(file.name)}`;
+        document.getElementById('modal-reset-demo-btn').classList.remove('hidden');
+        syncFilterDropdowns();
+        applyFilters();
+        closeDataModal();
+        showToast(`นำเข้าข้อมูลสำเร็จ ${imported.length} รายการ`, 'success');
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    function restoreDemoDataset() {
+      records = JSON.parse(JSON.stringify(DEMO_DATASET));
+      document.getElementById('dataset-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> ข้อมูลจำลองสำหรับสาธิต (Demo Dataset)`;
+      document.getElementById('modal-reset-demo-btn').classList.add('hidden');
+      syncFilterDropdowns();
+      applyFilters();
+      showToast('คืนค่าชุดข้อมูลจำลองเรียบร้อยแล้ว', 'info');
+    }
+
+    // =========================================================================
+    // 9. UTILITIES
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const styles = {
+        success: 'bg-cyan-950 text-cyan-200 border-cyan-500/40',
+        error: 'bg-rose-950 text-rose-200 border-rose-500/40',
+        info: 'bg-slate-900 text-slate-200 border-slate-700'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-2.5 rounded-xl text-xs font-semibold border shadow-xl transition-opacity duration-300 ${styles[type] || styles.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+    }
+
+    function debounce(fn, wait) {
+      let t;
+      return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), wait); };
+    }
+  </script>
+</body>
+</html>

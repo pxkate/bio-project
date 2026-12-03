@@ -134,15 +134,9 @@
       
       <!-- Filter Pill Groups -->
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <!-- Factory Pills -->
-        <div class="flex items-center gap-1 bg-slate-100/90 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200/70 dark:border-slate-800 flex-wrap">
+        <!-- Factory Pills (Populated Dynamically) -->
+        <div id="plant-filter-pills" class="flex items-center gap-1 bg-slate-100/90 dark:bg-slate-900/90 p-1 rounded-xl border border-slate-200/70 dark:border-slate-800 flex-wrap">
           <span class="px-2 font-semibold text-slate-500 dark:text-slate-400">โรงงาน:</span>
-          <button onclick="setFilter('plant', 'ALL')" data-filter-group="plant" data-filter-val="ALL" class="filter-pill px-2.5 py-1 rounded-lg font-semibold transition bg-cyan-500 text-slate-950 shadow-xs">ทั้งหมด</button>
-          <button onclick="setFilter('plant', 'โรงงาน 1')" data-filter-group="plant" data-filter-val="โรงงาน 1" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 1</button>
-          <button onclick="setFilter('plant', 'โรงงาน 2')" data-filter-group="plant" data-filter-val="โรงงาน 2" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 2</button>
-          <button onclick="setFilter('plant', 'โรงงาน 3')" data-filter-group="plant" data-filter-val="โรงงาน 3" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 3</button>
-          <button onclick="setFilter('plant', 'โรงงาน 4')" data-filter-group="plant" data-filter-val="โรงงาน 4" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 4</button>
-          <button onclick="setFilter('plant', 'โรงงาน 5')" data-filter-group="plant" data-filter-val="โรงงาน 5" class="filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition">โรงงาน 5</button>
         </div>
 
         <!-- Source Type Select Pill -->
@@ -203,7 +197,7 @@
         <div class="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-900/50">
           <!-- 3 Segmented Visualization Tabs -->
           <div class="inline-flex p-1 rounded-xl bg-slate-200/80 dark:bg-slate-950 border border-slate-300/60 dark:border-slate-800">
-            <button onclick="switchVizMode('orbit')" id="tab-orbit" class="viz-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-violet-600 text-slate-900 dark:text-white shadow-xs">
+            <button onclick="switchVizMode('orbit')" id="tab-orbit" class="viz-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-violet-600 text-slate-900 dark:text-white shadow-sm">
               ◎ แผนผังวงโคจร (Orbit Map)
             </button>
             <button onclick="switchVizMode('sankey')" id="tab-sankey" class="viz-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
@@ -227,13 +221,13 @@
         <!-- Visualization Viewport -->
         <div id="viz-viewport" class="relative flex-1 w-full min-h-[540px] spatial-grid overflow-hidden select-none">
           <!-- SVG Canvas for Orbit & Sankey -->
-          <svg id="spatial-svg" class="w-full h-full block"></svg>
+          <svg id="spatial-svg" class="w-full h-full block cursor-grab touch-none"></svg>
 
           <!-- HTML Container for Matrix Mode -->
           <div id="matrix-container" class="hidden absolute inset-0 overflow-auto p-4 bg-white/95 dark:bg-[#0B0F19]/95"></div>
 
           <!-- Empty State -->
-          <div id="viz-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-white/80 dark:bg-[#0B0F19]/80 backdrop-blur-xs">
+          <div id="viz-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-6 bg-white/80 dark:bg-[#0B0F19]/80 backdrop-blur-sm">
             <div class="w-12 h-12 rounded-2xl bg-slate-200 dark:bg-slate-800 flex items-center justify-center text-slate-500 mb-3">
               <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
             </div>
@@ -357,24 +351,14 @@
             <input name="supplier" placeholder="เช่น ซัพพลายเออร์ A (เนื้อไก่สด)" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
           </div>
           <div>
-            <label class="block font-semibold mb-1">โรงงาน (Factory 1–5) *</label>
-            <select required name="plant" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
-              <option value="โรงงาน 1">โรงงาน 1</option>
-              <option value="โรงงาน 2">โรงงาน 2</option>
-              <option value="โรงงาน 3">โรงงาน 3</option>
-              <option value="โรงงาน 4">โรงงาน 4</option>
-              <option value="โรงงาน 5">โรงงาน 5</option>
-            </select>
+            <label class="block font-semibold mb-1">โรงงาน (Factory) *</label>
+            <input required name="plant" list="plant-datalist" placeholder="เลือกหรือระบุชื่อโรงงาน เช่น โรงงาน 1" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            <datalist id="plant-datalist"></datalist>
           </div>
           <div>
             <label class="block font-semibold mb-1">โซนพื้นที่ตรวจพบ *</label>
-            <select required name="zone" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
-              <option value="พื้นที่รับวัตถุดิบ">พื้นที่รับวัตถุดิบ (Raw Material Receiving)</option>
-              <option value="ไลน์ผลิต / สายพาน">ไลน์ผลิต / สายพาน (Processing Line)</option>
-              <option value="ท่อระบายน้ำ / พื้นเปียก">ท่อระบายน้ำ / พื้นเปียก (Drain & Floor)</option>
-              <option value="ห้องเย็น">ห้องเย็น (Cold Storage)</option>
-              <option value="ห้องบรรจุ">ห้องบรรจุ (Packaging Zone)</option>
-            </select>
+            <input required name="zone" list="zone-datalist" placeholder="เลือกหรือระบุโซน เช่น พื้นที่รับวัตถุดิบ" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+            <datalist id="zone-datalist"></datalist>
           </div>
           <div>
             <label class="block font-semibold mb-1">จำนวนตัวอย่างที่พบ (Isolates)</label>
@@ -429,18 +413,23 @@
     ];
 
     // =========================================================================
-    // 2. APPLICATION STATE
+    // 2. APPLICATION STATE & HELPERS
     // =========================================================================
     let records = JSON.parse(JSON.stringify(DEMO_DATASET));
     let filteredRecords = [];
+    let currentGraph = { nodes: [], links: [] };
     let filters = { plant: 'ALL', source: 'ALL', zone: 'ALL', cluster: 'ALL', search: '' };
     let vizMode = 'orbit'; // 'orbit' | 'sankey' | 'matrix'
     let focusedNodeId = null;
+    let hoveredNodeId = null;
 
     // SVG Pan & Zoom Transform State
     let transform = { x: 0, y: 0, k: 1 };
     let isDraggingCanvas = false;
+    let hasDragged = false;
+    let dragOrigin = { x: 0, y: 0 };
     let dragStart = { x: 0, y: 0 };
+    let pinchState = null;
 
     const PALETTE = {
       cluster:  { hex: '#8B5CF6', badge: 'bg-violet-500/15 text-violet-600 dark:text-violet-300 border-violet-500/30', label: 'คลัสเตอร์ (Cluster)' },
@@ -450,15 +439,83 @@
       zone:     { hex: '#F43F5E', badge: 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/30', label: 'โซนพื้นที่ (Zone)' }
     };
 
+    function naturalSort(a, b) {
+      return String(a ?? '').localeCompare(String(b ?? ''), 'th', { numeric: true, sensitivity: 'base' });
+    }
+
+    function normalizeSupplier(val) {
+      const s = String(val ?? '').trim();
+      if (!s || s === '-' || s === '—' || /^(none|n\/a|null)$/i.test(s) || s.includes('ไม่พบ')) return '';
+      return s;
+    }
+
+    function hasSupplier(rec) {
+      return Boolean(normalizeSupplier(rec?.supplier));
+    }
+
+    function isNonClusterName(name) {
+      const s = String(name ?? '').trim();
+      return !s || /^(unique\s*\/\s*sporadic|singleton|unassigned|none|-|—)$/i.test(s);
+    }
+
+    function getShortSupplierName(supplier) {
+      const cleaned = String(supplier ?? '').trim();
+      const beforeParen = cleaned.split(' (')[0].trim();
+      return beforeParen || cleaned;
+    }
+
     // =========================================================================
-    // 3. INITIALIZATION & THEME
+    // 3. INITIALIZATION, DELEGATED EVENTS & THEME
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       initCanvasInteractions();
+      initDelegatedListeners();
       syncFilterDropdowns();
       applyFilters();
       window.addEventListener('resize', debounce(() => renderActiveViz(), 200));
     });
+
+    function initDelegatedListeners() {
+      // Dynamic Factory Filter Pills
+      document.getElementById('plant-filter-pills').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-pill');
+        if (!btn) return;
+        setFilter('plant', btn.dataset.filterVal);
+      });
+
+      // Matrix Cell Inspection
+      document.getElementById('matrix-container').addEventListener('click', (e) => {
+        const cell = e.target.closest('.matrix-cell');
+        if (!cell) return;
+        inspectMatrixCell(cell.dataset.cluster, cell.dataset.entity, cell.dataset.entityType);
+      });
+
+      // Inspector Cross-Factory Alert Cards
+      document.getElementById('investigation-drawer-body').addEventListener('click', (e) => {
+        const card = e.target.closest('.cluster-alert-card');
+        if (!card) return;
+        focusByCluster(card.dataset.cluster);
+      });
+
+      // Modal Table Locate Buttons
+      document.getElementById('modal-table-body').addEventListener('click', (e) => {
+        const btn = e.target.closest('.locate-strain-btn');
+        if (!btn) return;
+        locateStrainFromModal(btn.dataset.strainId);
+      });
+
+      // Modal Backdrop Click & Escape Key to Close
+      document.getElementById('data-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'data-modal') closeDataModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const modal = document.getElementById('data-modal');
+          if (!modal.classList.contains('hidden')) closeDataModal();
+        }
+      });
+    }
 
     function toggleTheme() {
       const html = document.documentElement;
@@ -474,16 +531,40 @@
       const prevZone = zoneSel.value;
       const prevCluster = clusterSel.value;
 
-      const zones = Array.from(new Set(records.map(r => r.zone))).sort();
-      const clusters = Array.from(new Set(records.map(r => r.cluster))).sort();
+      const plants = Array.from(new Set(records.map(r => r.plant).filter(Boolean))).sort(naturalSort);
+      const zones = Array.from(new Set(records.map(r => r.zone).filter(Boolean))).sort(naturalSort);
+      const clusters = Array.from(new Set(records.map(r => r.cluster).filter(Boolean))).sort(naturalSort);
+
+      if (filters.plant !== 'ALL' && !plants.includes(filters.plant)) {
+        filters.plant = 'ALL';
+      }
+
+      // Render dynamic plant pills
+      const plantPillsEl = document.getElementById('plant-filter-pills');
+      const pillItems = [{ val: 'ALL', label: 'ทั้งหมด' }, ...plants.map(p => ({ val: p, label: p }))];
+      plantPillsEl.innerHTML = '<span class="px-2 font-semibold text-slate-500 dark:text-slate-400">โรงงาน:</span>' +
+        pillItems.map(item => {
+          const active = filters.plant === item.val;
+          const cls = active
+            ? 'filter-pill px-2.5 py-1 rounded-lg font-bold transition bg-cyan-500 text-slate-950 shadow-sm'
+            : 'filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition';
+          return `<button type="button" data-filter-group="plant" data-filter-val="${escapeHtml(item.val)}" class="${cls}">${escapeHtml(item.label)}</button>`;
+        }).join('');
 
       zoneSel.innerHTML = '<option value="ALL">โซนการผลิต: ทุกโซน</option>' +
-        zones.map(z => `<option value="${z}">${z}</option>`).join('');
+        zones.map(z => `<option value="${escapeHtml(z)}">${escapeHtml(z)}</option>`).join('');
       clusterSel.innerHTML = '<option value="ALL">คลัสเตอร์: ทั้งหมด</option>' +
-        clusters.map(c => `<option value="${c}">${c}</option>`).join('');
+        clusters.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
-      if (zones.includes(prevZone)) zoneSel.value = prevZone;
-      if (clusters.includes(prevCluster)) clusterSel.value = prevCluster;
+      zoneSel.value = zones.includes(prevZone) ? prevZone : 'ALL';
+      clusterSel.value = clusters.includes(prevCluster) ? prevCluster : 'ALL';
+
+      // Sync datalists in Add Sample modal
+      const defaultZones = ['พื้นที่รับวัตถุดิบ', 'ไลน์ผลิต / สายพาน', 'ท่อระบายน้ำ / พื้นเปียก', 'ห้องเย็น', 'ห้องบรรจุ'];
+      const plantOptions = Array.from(new Set([...plants, 'โรงงาน 1', 'โรงงาน 2', 'โรงงาน 3', 'โรงงาน 4', 'โรงงาน 5'])).sort(naturalSort);
+      const zoneOptions = Array.from(new Set([...zones, ...defaultZones])).sort(naturalSort);
+      document.getElementById('plant-datalist').innerHTML = plantOptions.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
+      document.getElementById('zone-datalist').innerHTML = zoneOptions.map(z => `<option value="${escapeHtml(z)}"></option>`).join('');
     }
 
     // =========================================================================
@@ -499,7 +580,7 @@
         clusterPlants[r.cluster].add(r.plant);
       });
       const crossStrains = new Set(Object.keys(strainPlants).filter(k => strainPlants[k].size > 1));
-      const crossClusters = new Set(Object.keys(clusterPlants).filter(k => clusterPlants[k].size > 1 && k !== 'Unique / Sporadic'));
+      const crossClusters = new Set(Object.keys(clusterPlants).filter(k => clusterPlants[k].size > 1 && !isNonClusterName(k)));
       return { crossStrains, crossClusters, strainPlants, clusterPlants };
     }
 
@@ -508,7 +589,7 @@
       document.querySelectorAll(`[data-filter-group="${group}"]`).forEach(btn => {
         const active = btn.dataset.filterVal === val;
         btn.className = active
-          ? 'filter-pill px-2.5 py-1 rounded-lg font-bold transition bg-cyan-500 text-slate-950 shadow-xs'
+          ? 'filter-pill px-2.5 py-1 rounded-lg font-bold transition bg-cyan-500 text-slate-950 shadow-sm'
           : 'filter-pill px-2.5 py-1 rounded-lg font-medium text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800 transition';
       });
       applyFilters();
@@ -527,7 +608,7 @@
         if (filters.zone !== 'ALL' && r.zone !== filters.zone) return false;
         if (filters.cluster !== 'ALL' && r.cluster !== filters.cluster) return false;
 
-        const hasSup = Boolean(r.supplier && r.supplier.trim() !== '' && r.supplier !== '-');
+        const hasSup = hasSupplier(r);
         if (filters.source === 'SUPPLIER' && !hasSup) return false;
         if (filters.source === 'INTERNAL' && hasSup) return false;
         if (filters.source === 'CROSS_FACTORY' && !crossClusters.has(r.cluster)) return false;
@@ -540,6 +621,7 @@
       });
 
       focusedNodeId = null;
+      hoveredNodeId = null;
       document.getElementById('clear-focus-btn').classList.add('hidden');
 
       updateMetrics();
@@ -548,12 +630,16 @@
       renderModalTable();
     }
 
-    function resetAllFilters() {
+    function clearFilterControls() {
       filters = { plant: 'ALL', source: 'ALL', zone: 'ALL', cluster: 'ALL', search: '' };
       document.getElementById('filter-source').value = 'ALL';
       document.getElementById('filter-zone').value = 'ALL';
       document.getElementById('filter-cluster').value = 'ALL';
       document.getElementById('global-search').value = '';
+    }
+
+    function resetAllFilters() {
+      clearFilterControls();
       setFilter('plant', 'ALL');
       showToast('ล้างตัวกรองทั้งหมดแล้ว', 'info');
     }
@@ -561,7 +647,7 @@
     function updateMetrics() {
       const clusters = new Set(filteredRecords.map(r => r.cluster));
       const strains = new Set(filteredRecords.map(r => r.strainId));
-      const suppliers = new Set(filteredRecords.map(r => r.supplier).filter(Boolean));
+      const suppliers = new Set(filteredRecords.map(r => normalizeSupplier(r.supplier)).filter(Boolean));
       const { crossClusters } = getCrossFactoryStrainsAndClusters(filteredRecords);
 
       document.getElementById('stat-clusters').textContent = clusters.size;
@@ -576,11 +662,14 @@
     // =========================================================================
     function switchVizMode(mode) {
       vizMode = mode;
+      transform = { x: 0, y: 0, k: 1 };
+      hoveredNodeId = null;
+
       ['orbit', 'sankey', 'matrix'].forEach(m => {
         const btn = document.getElementById(`tab-${m}`);
         const active = m === mode;
         btn.className = active
-          ? 'viz-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-violet-600 text-slate-900 dark:text-white shadow-xs'
+          ? 'viz-tab px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-violet-600 text-slate-900 dark:text-white shadow-sm'
           : 'viz-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
       });
 
@@ -647,9 +736,10 @@
         upsertLink(sId, pId, w, rec, isCross);
         upsertLink(pId, zId, w, rec, isCross);
 
-        if (rec.supplier && rec.supplier.trim() !== '') {
-          const supId = `SUPPLIER|${rec.supplier}`;
-          upsertNode(supId, rec.supplier, 'supplier', w, rec, { isAlert: isCross });
+        const sup = normalizeSupplier(rec.supplier);
+        if (sup) {
+          const supId = `SUPPLIER|${sup}`;
+          upsertNode(supId, sup, 'supplier', w, rec, { isAlert: isCross });
           upsertLink(supId, cId, w, rec, isCross);
         }
       });
@@ -660,6 +750,7 @@
     function renderActiveViz() {
       const emptyEl = document.getElementById('viz-empty');
       if (filteredRecords.length === 0) {
+        currentGraph = { nodes: [], links: [] };
         emptyEl.classList.remove('hidden');
         document.getElementById('spatial-svg').innerHTML = '';
         document.getElementById('matrix-container').innerHTML = '';
@@ -682,28 +773,35 @@
       const height = rect.height || 580;
       const cx = width / 2;
       const cy = height / 2;
-      const maxR = Math.min(cx, cy) - 58;
+      const maxR = Math.max(110, Math.min(cx, cy) - 58);
       const isDark = document.documentElement.classList.contains('dark');
 
       const graph = buildUnifiedGraph(filteredRecords);
+      currentGraph = graph;
+
       const rCluster = maxR * 0.25;
       const rStrain = maxR * 0.56;
       const rOuter = maxR * 0.90;
 
       // Group nodes into concentric rings
-      const clusterNodes = graph.nodes.filter(n => n.type === 'cluster').sort((a, b) => a.label.localeCompare(b.label));
-      const strainNodes = graph.nodes.filter(n => n.type === 'strain').sort((a, b) => a.label.localeCompare(b.label));
-      const outerNodes = [
-        ...graph.nodes.filter(n => n.type === 'supplier').sort((a, b) => a.label.localeCompare(b.label)),
-        ...graph.nodes.filter(n => n.type === 'plant').sort((a, b) => a.label.localeCompare(b.label))
-      ];
-      // Zone nodes orbit just outside their respective Plant or in outer sub-arc
-      const zoneNodes = graph.nodes.filter(n => n.type === 'zone').sort((a, b) => a.id.localeCompare(b.id));
+      const clusterNodes = graph.nodes.filter(n => n.type === 'cluster').sort((a, b) => naturalSort(a.label, b.label));
+      const strainNodes = graph.nodes.filter(n => n.type === 'strain').sort((a, b) => naturalSort(a.label, b.label));
+      const suppliers = graph.nodes.filter(n => n.type === 'supplier').sort((a, b) => naturalSort(a.label, b.label));
+      const plants = graph.nodes.filter(n => n.type === 'plant').sort((a, b) => naturalSort(a.label, b.label));
+      const zoneNodes = graph.nodes.filter(n => n.type === 'zone').sort((a, b) => naturalSort(a.id, b.id));
 
       function placeOnCircle(list, radius, startAngle = -Math.PI / 2, endAngle = Math.PI * 1.5) {
         const span = endAngle - startAngle;
+        const isFullCircle = Math.abs(Math.abs(span) - Math.PI * 2) < 0.01;
         list.forEach((n, idx) => {
-          const angle = list.length === 1 ? startAngle : startAngle + (span / list.length) * idx;
+          let angle;
+          if (list.length === 1) {
+            angle = isFullCircle ? startAngle : (startAngle + endAngle) / 2;
+          } else if (isFullCircle) {
+            angle = startAngle + (span / list.length) * idx;
+          } else {
+            angle = startAngle + (span / (list.length - 1)) * idx;
+          }
           n.x = cx + radius * Math.cos(angle);
           n.y = cy + radius * Math.sin(angle);
           n.angle = angle;
@@ -712,9 +810,7 @@
 
       placeOnCircle(clusterNodes, rCluster, -Math.PI * 0.4, Math.PI * 1.6);
       placeOnCircle(strainNodes, rStrain, -Math.PI * 0.5, Math.PI * 1.5);
-      // Suppliers on Left Hemisphere (110° to 250°), Plants 1-5 on Right Hemisphere (-70° to 70°)
-      const suppliers = outerNodes.filter(n => n.type === 'supplier');
-      const plants = outerNodes.filter(n => n.type === 'plant');
+      // Suppliers on Left Hemisphere, Plants & Zones on Right Hemisphere (symmetrically centered)
       placeOnCircle(suppliers, rOuter * 0.94, Math.PI * 0.68, Math.PI * 1.32);
       placeOnCircle(plants, rOuter * 0.86, -Math.PI * 0.36, Math.PI * 0.36);
       placeOnCircle(zoneNodes, maxR * 1.03, -Math.PI * 0.44, Math.PI * 0.44);
@@ -730,7 +826,7 @@
       const rings = [
         { r: rCluster, title: 'CORE: GENETIC CLUSTERS' },
         { r: rStrain, title: 'MID ORBIT: LISTERIA STRAINS' },
-        { r: rOuter * 0.9, title: 'PERIMETER: SUPPLIERS (LEFT) & FACTORIES 1–5 / ZONES (RIGHT)' }
+        { r: rOuter * 0.9, title: 'PERIMETER: SUPPLIERS (LEFT) & FACTORIES / ZONES (RIGHT)' }
       ];
       rings.forEach(ring => {
         html += `<circle cx="${cx}" cy="${cy}" r="${ring.r}" fill="none" stroke="${ringStroke}" stroke-width="1.2" stroke-dasharray="4 4" />`;
@@ -747,9 +843,10 @@
         const ctrlY = (s.y + t.y) * 0.42 + cy * 0.16;
         const strokeColor = link.isCross ? '#F43F5E' : (isDark ? '#38BDF8' : '#6366F1');
         const strokeW = Math.min(6.5, 1.5 + link.weight * 0.65);
-        html += `<path class="viz-arc" data-link-id="${link.id}" data-source="${link.source}" data-target="${link.target}"
+        const baseOpacity = link.isCross ? '0.55' : '0.32';
+        html += `<path class="viz-arc" data-link-id="${escapeHtml(link.id)}" data-source="${escapeHtml(link.source)}" data-target="${escapeHtml(link.target)}" data-base-opacity="${baseOpacity}"
           d="M ${s.x.toFixed(1)} ${s.y.toFixed(1)} Q ${ctrlX.toFixed(1)} ${ctrlY.toFixed(1)} ${t.x.toFixed(1)} ${t.y.toFixed(1)}"
-          fill="none" stroke="${strokeColor}" stroke-width="${strokeW}" stroke-opacity="${link.isCross ? 0.55 : 0.32}" stroke-linecap="round" />`;
+          fill="none" stroke="${strokeColor}" stroke-width="${strokeW}" stroke-opacity="${baseOpacity}" stroke-linecap="round" />`;
       });
       html += `</g>`;
 
@@ -761,10 +858,7 @@
         const r = Math.min(20, 10 + Math.sqrt(n.weight) * 2.4);
         const shortLabel = n.label.length > 22 ? n.label.slice(0, 20) + '…' : n.label;
 
-        html += `<g class="viz-node" data-node-id="${n.id}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})"
-          onmouseenter="handleNodeHover('${encodeURIComponent(n.id)}')"
-          onmouseleave="handleNodeLeave()"
-          onclick="handleNodeClick(event, '${encodeURIComponent(n.id)}')">`;
+        html += `<g class="viz-node" data-node-id="${escapeHtml(n.id)}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})">`;
 
         if (n.isAlert) {
           html += `<circle r="${r + 5}" fill="none" stroke="#F43F5E" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.85" />`;
@@ -783,7 +877,7 @@
       html += `</g></g>`;
 
       svg.innerHTML = html;
-      if (focusedNodeId) applyFocusHighlight(focusedNodeId, graph);
+      if (focusedNodeId) applyFocusHighlight(focusedNodeId, currentGraph);
     }
 
     // =========================================================================
@@ -797,11 +891,15 @@
       const isDark = document.documentElement.classList.contains('dark');
 
       const graph = buildUnifiedGraph(filteredRecords);
-      // 5 Columns: 0=Supplier (or Internal Origin), 1=Cluster, 2=Strain, 3=Factory 1-5, 4=Zone
-      const cols = [[], [], [], [], []];
-      const hasInternal = filteredRecords.some(r => !r.supplier || r.supplier.trim() === '');
+      const { crossStrains, crossClusters } = getCrossFactoryStrainsAndClusters(filteredRecords);
+      const nodesCopy = graph.nodes.map(n => ({ ...n }));
+      const linksCopy = graph.links.map(l => ({ ...l }));
 
-      graph.nodes.forEach(n => {
+      // 5 Columns: 0=Supplier (or Internal Origin), 1=Cluster, 2=Strain, 3=Factory, 4=Zone
+      const cols = [[], [], [], [], []];
+      const hasInternal = filteredRecords.some(r => !hasSupplier(r));
+
+      nodesCopy.forEach(n => {
         if (n.type === 'supplier') cols[0].push(n);
         else if (n.type === 'cluster') cols[1].push(n);
         else if (n.type === 'strain') cols[2].push(n);
@@ -809,53 +907,124 @@
         else if (n.type === 'zone') cols[4].push(n);
       });
 
-      // Add virtual "แหล่งภายในโรงงาน (Non-Supplier)" node if needed so flow from Col 0 is complete
-      const linksCopy = graph.links.map(l => ({ ...l }));
+      // Add virtual "แหล่งภายในโรงงาน (Non-Supplier)" node & record-tracked links
       if (hasInternal) {
-        const internalRecords = filteredRecords.filter(r => !r.supplier || r.supplier.trim() === '');
+        const internalRecords = filteredRecords.filter(r => !hasSupplier(r));
         const internalWeight = internalRecords.reduce((s, r) => s + (Number(r.count) || 1), 0);
         const intId = 'INTERNAL|ภายในโรงงาน';
-        cols[0].push({ id: intId, label: 'แหล่งภายในโรงงาน (ไม่พบซัพพลายเออร์)', type: 'supplier', weight: internalWeight, records: internalRecords, isInternalOrigin: true });
-        graph.nodes.push(cols[0][cols[0].length - 1]);
+        const intNode = {
+          id: intId,
+          label: 'แหล่งภายในโรงงาน (ไม่พบซัพพลายเออร์)',
+          type: 'supplier',
+          weight: internalWeight,
+          records: internalRecords,
+          isAlert: false,
+          isInternalOrigin: true
+        };
+        cols[0].push(intNode);
+        nodesCopy.push(intNode);
 
-        const clusterInternalWeights = {};
+        const clusterInternalMap = new Map();
         internalRecords.forEach(r => {
           const cid = `CLUSTER|${r.cluster}`;
-          clusterInternalWeights[cid] = (clusterInternalWeights[cid] || 0) + (Number(r.count) || 1);
+          if (!clusterInternalMap.has(cid)) {
+            clusterInternalMap.set(cid, { weight: 0, records: [], isCross: false });
+          }
+          const entry = clusterInternalMap.get(cid);
+          entry.weight += (Number(r.count) || 1);
+          entry.records.push(r);
+          if (crossClusters.has(r.cluster) || crossStrains.has(r.strainId)) entry.isCross = true;
         });
-        Object.entries(clusterInternalWeights).forEach(([cid, w]) => {
-          linksCopy.push({ id: `${intId}=>${cid}`, source: intId, target: cid, weight: w, isCross: false });
+
+        clusterInternalMap.forEach((entry, cid) => {
+          linksCopy.push({
+            id: `${intId}=>${cid}`,
+            source: intId,
+            target: cid,
+            weight: entry.weight,
+            records: entry.records,
+            isCross: entry.isCross
+          });
         });
       }
 
-      const padX = Math.max(75, width * 0.08);
-      const padTop = 44;
-      const padBottom = 26;
-      const usableW = width - padX * 2;
-      const usableH = height - padTop - padBottom;
-      const colTitles = ['1. แหล่งต้นทาง / ซัพพลายเออร์', '2. คลัสเตอร์พันธุกรรม', '3. สายพันธุ์ (STRAIN)', '4. โรงงาน 1–5', '5. โซนพื้นที่ตรวจพบ'];
+      currentGraph = { nodes: nodesCopy, links: linksCopy };
 
+      const padX = Math.max(85, width * 0.09);
+      const padTop = 48;
+      const padBottom = 26;
+      const usableW = Math.max(320, width - padX * 2);
+      const usableH = Math.max(220, height - padTop - padBottom);
+      const colTitles = ['1. แหล่งต้นทาง / ซัพพลายเออร์', '2. คลัสเตอร์พันธุกรรม', '3. สายพันธุ์ (STRAIN)', '4. โรงงาน', '5. โซนพื้นที่ตรวจพบ'];
+
+      const minNodeH = 14;
       cols.forEach((colNodes, cIdx) => {
-        colNodes.sort((a, b) => b.weight - a.weight);
+        colNodes.sort((a, b) => b.weight - a.weight || naturalSort(a.label, b.label));
         const x = padX + (usableW / 4) * cIdx;
         const totalW = colNodes.reduce((s, n) => s + n.weight, 0) || 1;
-        const gap = Math.min(16, Math.max(6, (usableH * 0.28) / Math.max(1, colNodes.length)));
-        const availH = Math.max(80, usableH - gap * Math.max(0, colNodes.length - 1));
+        const count = colNodes.length;
+        const gap = count > 1 ? Math.min(20, Math.max(8, (usableH * 0.28) / (count - 1))) : 0;
+        const availH = Math.max(60, usableH - gap * Math.max(0, count - 1));
 
-        let curY = padTop;
-        colNodes.forEach(n => {
-          const h = Math.max(18, (n.weight / totalW) * availH);
+        let rawHeights = colNodes.map(n => Math.max(minNodeH, (n.weight / totalW) * availH));
+        const sumH = rawHeights.reduce((a, b) => a + b, 0);
+        if (sumH > availH) {
+          const scale = availH / sumH;
+          rawHeights = rawHeights.map(h => Math.max(8, h * scale));
+        }
+
+        const totalColH = rawHeights.reduce((a, b) => a + b, 0) + gap * Math.max(0, count - 1);
+        let curY = padTop + Math.max(0, (usableH - totalColH) / 2);
+
+        colNodes.forEach((n, idx) => {
+          const h = rawHeights[idx];
           n.x = x;
           n.y = curY;
           n.h = h;
           n.cy = curY + h / 2;
-          n.outOffset = 0;
-          n.inOffset = 0;
           curY += h + gap;
         });
       });
 
-      const nodeById = new Map(graph.nodes.map(n => [n.id, n]));
+      const nodeById = new Map(nodesCopy.map(n => [n.id, n]));
+
+      // Sort outgoing/incoming links per node by opposite endpoint vertical center to minimize crossings & prevent overlap
+      const outLinksByNode = new Map();
+      const inLinksByNode = new Map();
+      linksCopy.forEach(l => {
+        if (!nodeById.has(l.source) || !nodeById.has(l.target)) return;
+        if (!outLinksByNode.has(l.source)) outLinksByNode.set(l.source, []);
+        if (!inLinksByNode.has(l.target)) inLinksByNode.set(l.target, []);
+        outLinksByNode.get(l.source).push(l);
+        inLinksByNode.get(l.target).push(l);
+      });
+
+      outLinksByNode.forEach((list, srcId) => {
+        const s = nodeById.get(srcId);
+        list.sort((a, b) => nodeById.get(a.target).cy - nodeById.get(b.target).cy);
+        const totalOut = list.reduce((acc, l) => acc + l.weight, 0) || 1;
+        let offset = 0;
+        list.forEach(l => {
+          const band = (l.weight / totalOut) * s.h;
+          l.y1 = s.y + offset + band / 2;
+          l.outBand = band;
+          offset += band;
+        });
+      });
+
+      inLinksByNode.forEach((list, tgtId) => {
+        const t = nodeById.get(tgtId);
+        list.sort((a, b) => nodeById.get(a.source).cy - nodeById.get(b.source).cy);
+        const totalIn = list.reduce((acc, l) => acc + l.weight, 0) || 1;
+        let offset = 0;
+        list.forEach(l => {
+          const band = (l.weight / totalIn) * t.h;
+          l.y2 = t.y + offset + band / 2;
+          l.inBand = band;
+          offset += band;
+        });
+      });
+
       const labelColor = isDark ? '#F1F5F9' : '#0F172A';
       const labelHalo = isDark ? '#0B0F19' : '#FFFFFF';
 
@@ -867,40 +1036,34 @@
         html += `<text x="${x}" y="22" text-anchor="middle" font-size="10.5" font-weight="700" fill="${isDark ? '#94A3B8' : '#475569'}">${title}</text>`;
       });
 
-      // Proportional Ribbons
+      // Proportional Non-Overlapping Ribbons
       html += `<g class="arcs-layer">`;
       linksCopy.forEach(link => {
         const s = nodeById.get(link.source);
         const t = nodeById.get(link.target);
         if (!s || !t || s.x === undefined || t.x === undefined) return;
 
-        const ribbonH = Math.max(4, Math.min(s.h, t.h, (link.weight / Math.max(1, s.weight)) * s.h));
-        const y1 = s.y + s.outOffset + ribbonH / 2;
-        const y2 = t.y + t.inOffset + ribbonH / 2;
-        s.outOffset += ribbonH * 0.85;
-        t.inOffset += ribbonH * 0.85;
-
+        const ribbonH = Math.max(2.5, Math.min(link.outBand || 4, link.inBand || 4) * 0.92);
+        const y1 = link.y1 ?? s.cy;
+        const y2 = link.y2 ?? t.cy;
         const midX = (s.x + t.x) / 2;
-        const color = link.isCross ? '#F43F5E' : PALETTE[s.type]?.hex || '#38BDF8';
+        const color = link.isCross ? '#F43F5E' : (s.isInternalOrigin ? '#64748B' : (PALETTE[s.type]?.hex || '#38BDF8'));
+        const baseOpacity = link.isCross ? '0.52' : '0.34';
 
-        html += `<path class="viz-arc" data-link-id="${link.id}" data-source="${link.source}" data-target="${link.target}"
+        html += `<path class="viz-arc" data-link-id="${escapeHtml(link.id)}" data-source="${escapeHtml(link.source)}" data-target="${escapeHtml(link.target)}" data-base-opacity="${baseOpacity}"
           d="M ${s.x + 9} ${y1.toFixed(1)} C ${midX.toFixed(1)} ${y1.toFixed(1)}, ${midX.toFixed(1)} ${y2.toFixed(1)}, ${t.x - 9} ${y2.toFixed(1)}"
-          fill="none" stroke="${color}" stroke-width="${ribbonH.toFixed(1)}" stroke-opacity="${link.isCross ? 0.52 : 0.34}" />`;
+          fill="none" stroke="${color}" stroke-width="${ribbonH.toFixed(1)}" stroke-opacity="${baseOpacity}" />`;
       });
       html += `</g>`;
 
       // Sankey Vertical Bars & Labels
       html += `<g class="nodes-layer">`;
-      graph.nodes.forEach(n => {
+      nodesCopy.forEach(n => {
         if (n.x === undefined) return;
         const fill = n.isInternalOrigin ? '#64748B' : PALETTE[n.type].hex;
         const shortLabel = n.label.length > 22 ? n.label.slice(0, 20) + '…' : n.label;
 
-        html += `<g class="viz-node" data-node-id="${n.id}"
-          onmouseenter="handleNodeHover('${encodeURIComponent(n.id)}')"
-          onmouseleave="handleNodeLeave()"
-          onclick="handleNodeClick(event, '${encodeURIComponent(n.id)}')">`;
-
+        html += `<g class="viz-node" data-node-id="${escapeHtml(n.id)}">`;
         html += `<rect x="${n.x - 8}" y="${n.y.toFixed(1)}" width="16" height="${n.h.toFixed(1)}" rx="5" fill="${fill}" stroke="${labelHalo}" stroke-width="1.5" />`;
         html += `<text x="${n.x}" y="${(n.y - 5).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${labelColor}" stroke="${labelHalo}" stroke-width="3" paint-order="stroke">${escapeHtml(shortLabel)} (${n.weight})</text>`;
         html += `</g>`;
@@ -908,7 +1071,7 @@
       html += `</g></g>`;
 
       svg.innerHTML = html;
-      if (focusedNodeId) applyFocusHighlight(focusedNodeId, { nodes: graph.nodes, links: linksCopy });
+      if (focusedNodeId) applyFocusHighlight(focusedNodeId, currentGraph);
     }
 
     // =========================================================================
@@ -918,32 +1081,37 @@
       const container = document.getElementById('matrix-container');
       const { crossClusters } = getCrossFactoryStrainsAndClusters(filteredRecords);
 
-      const clusters = Array.from(new Set(filteredRecords.map(r => r.cluster))).sort();
-      const factories = ['โรงงาน 1', 'โรงงาน 2', 'โรงงาน 3', 'โรงงาน 4', 'โรงงาน 5'];
-      const suppliers = Array.from(new Set(filteredRecords.map(r => r.supplier).filter(Boolean))).sort();
+      const clusters = Array.from(new Set(filteredRecords.map(r => r.cluster))).sort(naturalSort);
+      const factories = Array.from(new Set(records.map(r => r.plant).filter(Boolean))).sort(naturalSort);
+      const suppliers = Array.from(new Set(filteredRecords.map(r => normalizeSupplier(r.supplier)).filter(Boolean))).sort(naturalSort);
 
-      // Build lookup: cluster -> entity -> { count, zones: Set, strains: Set }
-      const cellData = {};
-      clusters.forEach(c => { cellData[c] = {}; });
+      // Build lookup separated by type so plant/supplier names never collide
+      const plantCellData = {};
+      const supplierCellData = {};
+      clusters.forEach(c => {
+        plantCellData[c] = {};
+        supplierCellData[c] = {};
+      });
 
       filteredRecords.forEach(r => {
         const w = Number(r.count) || 1;
-        if (!cellData[r.cluster][r.plant]) cellData[r.cluster][r.plant] = { count: 0, zones: new Set(), strains: new Set() };
-        cellData[r.cluster][r.plant].count += w;
-        cellData[r.cluster][r.plant].zones.add(r.zone);
-        cellData[r.cluster][r.plant].strains.add(r.strainId);
+        if (!plantCellData[r.cluster][r.plant]) plantCellData[r.cluster][r.plant] = { count: 0, zones: new Set(), strains: new Set() };
+        plantCellData[r.cluster][r.plant].count += w;
+        plantCellData[r.cluster][r.plant].zones.add(r.zone);
+        plantCellData[r.cluster][r.plant].strains.add(r.strainId);
 
-        if (r.supplier) {
-          if (!cellData[r.cluster][r.supplier]) cellData[r.cluster][r.supplier] = { count: 0, zones: new Set(), strains: new Set() };
-          cellData[r.cluster][r.supplier].count += w;
-          cellData[r.cluster][r.supplier].strains.add(r.strainId);
+        const sup = normalizeSupplier(r.supplier);
+        if (sup) {
+          if (!supplierCellData[r.cluster][sup]) supplierCellData[r.cluster][sup] = { count: 0, zones: new Set(), strains: new Set() };
+          supplierCellData[r.cluster][sup].count += w;
+          supplierCellData[r.cluster][sup].strains.add(r.strainId);
         }
       });
 
       let html = `
         <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">ตารางเมทริกซ์เปรียบเทียบคลัสเตอร์ × โรงงาน 1–5 และซัพพลายเออร์</h3>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">ตารางเมทริกซ์เปรียบเทียบคลัสเตอร์ × โรงงาน และซัพพลายเออร์</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">คลิกที่ช่องตัวเลขเพื่อตรวจสอบโซนและสายพันธุ์ที่ตรวจพบ • แถบสีแดงแสดงคลัสเตอร์ที่พบข้ามมากกว่า 1 โรงงาน</p>
           </div>
         </div>
@@ -952,8 +1120,8 @@
             <thead>
               <tr class="bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
                 <th class="p-3 text-left font-bold sticky left-0 bg-slate-100 dark:bg-slate-900 z-10">กลุ่มคลัสเตอร์ (Cluster)</th>
-                ${factories.map(f => `<th class="p-3 text-center font-bold text-cyan-700 dark:text-cyan-400 border-l border-slate-200/70 dark:border-slate-800">${f}</th>`).join('')}
-                ${suppliers.map(s => `<th class="p-3 text-center font-bold text-amber-700 dark:text-amber-400 border-l border-slate-200/70 dark:border-slate-800 min-w-[130px]">${escapeHtml(s.split(' ')[0])}</th>`).join('')}
+                ${factories.map(f => `<th class="p-3 text-center font-bold text-cyan-700 dark:text-cyan-400 border-l border-slate-200/70 dark:border-slate-800 whitespace-nowrap">${escapeHtml(f)}</th>`).join('')}
+                ${suppliers.map(s => `<th title="${escapeHtml(s)}" class="p-3 text-center font-bold text-amber-700 dark:text-amber-400 border-l border-slate-200/70 dark:border-slate-800 min-w-[130px]">${escapeHtml(getShortSupplierName(s))}</th>`).join('')}
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800">
@@ -972,13 +1140,13 @@
 
         // Factory Cells
         factories.forEach(f => {
-          const info = cellData[c][f];
+          const info = plantCellData[c][f];
           if (!info) {
             html += `<td class="p-3 text-center text-slate-300 dark:text-slate-700 border-l border-slate-200/50 dark:border-slate-800/60">—</td>`;
           } else {
             const intensity = info.count >= 5 ? 'bg-cyan-500 text-slate-950 font-extrabold' : info.count >= 3 ? 'bg-cyan-500/35 text-cyan-900 dark:text-cyan-100 font-bold' : 'bg-cyan-500/15 text-cyan-800 dark:text-cyan-300 font-semibold';
             const zonesList = Array.from(info.zones).join(', ');
-            html += `<td onclick="inspectMatrixCell('${escapeHtml(c)}', '${escapeHtml(f)}')" class="p-2.5 text-center border-l border-slate-200/50 dark:border-slate-800/60 cursor-pointer hover:ring-2 hover:ring-cyan-400 transition ${intensity}">
+            html += `<td data-cluster="${escapeHtml(c)}" data-entity="${escapeHtml(f)}" data-entity-type="plant" class="matrix-cell p-2.5 text-center border-l border-slate-200/50 dark:border-slate-800/60 cursor-pointer hover:ring-2 hover:ring-cyan-400 transition ${intensity}">
               <div class="font-mono text-sm">${info.count}</div>
               <div class="text-[10px] opacity-85 truncate max-w-[120px] mx-auto" title="${escapeHtml(zonesList)}">${escapeHtml(zonesList)}</div>
             </td>`;
@@ -987,11 +1155,11 @@
 
         // Supplier Cells
         suppliers.forEach(s => {
-          const info = cellData[c][s];
+          const info = supplierCellData[c][s];
           if (!info) {
             html += `<td class="p-3 text-center text-slate-300 dark:text-slate-700 border-l border-slate-200/50 dark:border-slate-800/60">—</td>`;
           } else {
-            html += `<td onclick="inspectMatrixCell('${escapeHtml(c)}', '${escapeHtml(s)}')" class="p-2.5 text-center border-l border-slate-200/50 dark:border-slate-800/60 cursor-pointer bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold hover:ring-2 hover:ring-amber-400 transition">
+            html += `<td data-cluster="${escapeHtml(c)}" data-entity="${escapeHtml(s)}" data-entity-type="supplier" class="matrix-cell p-2.5 text-center border-l border-slate-200/50 dark:border-slate-800/60 cursor-pointer bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold hover:ring-2 hover:ring-amber-400 transition">
               <div class="font-mono text-sm">${info.count}</div>
               <div class="text-[10px] opacity-80">เชื่อมโยงต้นทาง</div>
             </td>`;
@@ -1005,42 +1173,38 @@
       container.innerHTML = html;
     }
 
-    function inspectMatrixCell(cluster, entity) {
-      const matched = filteredRecords.filter(r => r.cluster === cluster && (r.plant === entity || r.supplier === entity));
+    function inspectMatrixCell(cluster, entity, entityType) {
+      const matched = filteredRecords.filter(r =>
+        r.cluster === cluster &&
+        (entityType === 'plant' ? r.plant === entity : normalizeSupplier(r.supplier) === entity)
+      );
       if (matched.length > 0) {
-        renderCustomInvestigation(`${cluster} × ${entity}`, 'ผลการวิเคราะห์เมทริกซ์', matched);
+        renderCustomInvestigation(`${cluster} × ${entity}`, 'ผลการวิเคราะห์เมทริกซ์', matched, entityType === 'supplier' ? 'supplier' : 'plant');
       }
     }
 
     // =========================================================================
-    // 6. NODE INTERACTION, PATH TRACING & RIGHT INVESTIGATION DRAWER
+    // 6. NODE INTERACTION, RECORD-EXACT PATH TRACING & RIGHT INVESTIGATION DRAWER
     // =========================================================================
     function getConnectedSubgraph(startId, graph) {
       const visitedNodes = new Set([startId]);
       const visitedLinks = new Set();
+      const startNode = graph.nodes.find(n => n.id === startId);
+      if (!startNode) return { visitedNodes, visitedLinks };
 
-      // Forward traversal
-      let q = [startId];
-      while (q.length) {
-        const cur = q.shift();
-        graph.links.forEach(l => {
-          if (l.source === cur) {
-            visitedLinks.add(l.id);
-            if (!visitedNodes.has(l.target)) { visitedNodes.add(l.target); q.push(l.target); }
-          }
-        });
-      }
-      // Backward traversal
-      q = [startId];
-      while (q.length) {
-        const cur = q.shift();
-        graph.links.forEach(l => {
-          if (l.target === cur) {
-            visitedLinks.add(l.id);
-            if (!visitedNodes.has(l.source)) { visitedNodes.add(l.source); q.push(l.source); }
-          }
-        });
-      }
+      const startRecords = new Set(startNode.records || []);
+      if (startRecords.size === 0) return { visitedNodes, visitedLinks };
+
+      // Trace strictly along links that carry at least one record from the selected node
+      graph.links.forEach(l => {
+        const linkRecs = l.records || [];
+        if (linkRecs.some(r => startRecords.has(r))) {
+          visitedLinks.add(l.id);
+          visitedNodes.add(l.source);
+          visitedNodes.add(l.target);
+        }
+      });
+
       return { visitedNodes, visitedLinks };
     }
 
@@ -1055,15 +1219,13 @@
         const lid = el.getAttribute('data-link-id');
         const active = visitedLinks.has(lid);
         el.classList.toggle('dimmed', !active);
-        if (active) el.setAttribute('stroke-opacity', '0.92');
+        el.setAttribute('stroke-opacity', active ? '0.92' : (el.getAttribute('data-base-opacity') || '0.34'));
       });
     }
 
-    function handleNodeHover(encodedId) {
+    function handleNodeHover(nodeId) {
       if (focusedNodeId) return;
-      const nodeId = decodeURIComponent(encodedId);
-      const graph = buildUnifiedGraph(filteredRecords);
-      applyFocusHighlight(nodeId, graph);
+      applyFocusHighlight(nodeId, currentGraph);
     }
 
     function handleNodeLeave() {
@@ -1071,27 +1233,27 @@
       document.querySelectorAll('.viz-node').forEach(el => el.classList.remove('dimmed', 'active-glow'));
       document.querySelectorAll('.viz-arc').forEach(el => {
         el.classList.remove('dimmed');
-        el.setAttribute('stroke-opacity', '0.36');
+        el.setAttribute('stroke-opacity', el.getAttribute('data-base-opacity') || '0.34');
       });
     }
 
-    function handleNodeClick(event, encodedId) {
-      event.stopPropagation();
-      const nodeId = decodeURIComponent(encodedId);
+    function handleNodeClick(nodeId) {
       focusedNodeId = nodeId;
       document.getElementById('clear-focus-btn').classList.remove('hidden');
+      applyFocusHighlight(nodeId, currentGraph);
 
-      const graph = buildUnifiedGraph(filteredRecords);
-      applyFocusHighlight(nodeId, graph);
-
-      const node = graph.nodes.find(n => n.id === nodeId);
+      const node = currentGraph.nodes.find(n => n.id === nodeId);
       if (node) {
-        renderCustomInvestigation(node.label, PALETTE[node.type]?.label || 'รายละเอียดโหนด', node.records, node.type);
+        const categoryLabel = node.isInternalOrigin
+          ? 'แหล่งภายในโรงงาน (Environmental)'
+          : (PALETTE[node.type]?.label || 'รายละเอียดโหนด');
+        renderCustomInvestigation(node.label, categoryLabel, node.records, node.type);
       }
     }
 
     function clearFocus() {
       focusedNodeId = null;
+      hoveredNodeId = null;
       document.getElementById('clear-focus-btn').classList.add('hidden');
       handleNodeLeave();
       renderOverviewInspector();
@@ -1104,13 +1266,13 @@
       badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300';
 
       const { crossClusters, clusterPlants } = getCrossFactoryStrainsAndClusters(filteredRecords);
-      const alertClusters = Array.from(crossClusters);
+      const alertClusters = Array.from(crossClusters).sort(naturalSort);
 
       body.innerHTML = `
         <div class="p-3.5 rounded-xl bg-gradient-to-br from-violet-500/10 via-fuchsia-500/5 to-cyan-500/10 border border-violet-500/25 space-y-1.5">
           <p class="text-xs font-bold text-violet-700 dark:text-violet-300">🧭 โหมดสืบค้นเชิงพื้นที่และพันธุกรรม</p>
           <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            คลิกที่โหนด <strong>คลัสเตอร์</strong>, <strong>สายพันธุ์</strong>, <strong>โรงงาน 1–5</strong> หรือ <strong>ซัพพลายเออร์</strong> บนแผนผังเพื่อดูเส้นทางเชื่อมโยงต้นน้ำ–ปลายน้ำและบันทึกการสอบสวนเชื้อ
+            คลิกที่โหนด <strong>คลัสเตอร์</strong>, <strong>สายพันธุ์</strong>, <strong>โรงงาน</strong> หรือ <strong>ซัพพลายเออร์</strong> บนแผนผังเพื่อดูเส้นทางเชื่อมโยงต้นน้ำ–ปลายน้ำและบันทึกการสอบสวนเชื้อ
           </p>
         </div>
 
@@ -1122,11 +1284,11 @@
             </h3>
           </div>
           ${alertClusters.length ? alertClusters.map(c => {
-            const plants = Array.from(clusterPlants[c]).sort().join(' • ');
+            const plants = Array.from(clusterPlants[c]).sort(naturalSort).join(' • ');
             const recs = filteredRecords.filter(r => r.cluster === c);
-            const sups = Array.from(new Set(recs.map(r => r.supplier).filter(Boolean)));
+            const sups = Array.from(new Set(recs.map(r => normalizeSupplier(r.supplier)).filter(Boolean)));
             return `
-              <div onclick="focusByCluster('${escapeHtml(c)}')" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:border-rose-500 cursor-pointer transition space-y-1.5">
+              <div data-cluster="${escapeHtml(c)}" class="cluster-alert-card p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 hover:border-rose-500 cursor-pointer transition space-y-1.5">
                 <div class="flex items-center justify-between">
                   <span class="text-xs font-bold text-rose-700 dark:text-rose-300">${escapeHtml(c)}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white">Cross-Factory</span>
@@ -1183,9 +1345,9 @@
       badge.textContent = categoryLabel;
       badge.className = `px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${style.badge}`;
 
-      const plants = Array.from(new Set(recs.map(r => r.plant))).sort();
+      const plants = Array.from(new Set(recs.map(r => r.plant))).sort(naturalSort);
       const zones = Array.from(new Set(recs.map(r => `${r.plant} (${r.zone})`)));
-      const suppliers = Array.from(new Set(recs.map(r => r.supplier).filter(Boolean)));
+      const suppliers = Array.from(new Set(recs.map(r => normalizeSupplier(r.supplier)).filter(Boolean)));
       const clusters = Array.from(new Set(recs.map(r => r.cluster)));
       const totalIsolates = recs.reduce((s, r) => s + (Number(r.count) || 1), 0);
       const isCrossFactory = plants.length > 1;
@@ -1198,17 +1360,17 @@
         <div class="p-4 rounded-xl bg-slate-100/90 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-3">
           <div class="flex items-start justify-between gap-2">
             <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${categoryLabel}</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${escapeHtml(categoryLabel)}</span>
               <h3 class="text-base font-bold text-slate-900 dark:text-white mt-0.5">${escapeHtml(title)}</h3>
             </div>
-            <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold text-cyan-600 dark:text-cyan-400">
+            <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold text-cyan-600 dark:text-cyan-400 shrink-0">
               ${totalIsolates} isolates
             </span>
           </div>
 
           ${isCrossFactory ? `
             <div class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
-              <span>⚠️ Cross-Factory Alert: พบการเชื่อมโยงข้าม ${plants.length} โรงงาน (${plants.join(', ')})</span>
+              <span>⚠️ Cross-Factory Alert: พบการเชื่อมโยงข้าม ${plants.length} โรงงาน (${escapeHtml(plants.join(', '))})</span>
             </div>
           ` : ''}
 
@@ -1234,10 +1396,10 @@
               </div>
               <div class="text-[11px] text-slate-500 dark:text-slate-400 flex justify-between">
                 <span>Typing: ${escapeHtml(r.typing || '-')}</span>
-                <span>วันที่: ${escapeHtml(r.date)} (${r.count}x)</span>
+                <span>วันที่: ${escapeHtml(r.date)} (${Number(r.count) || 1}x)</span>
               </div>
               <div class="text-[11px] text-amber-700 dark:text-amber-300 font-medium">
-                ต้นทาง: ${r.supplier ? escapeHtml(r.supplier) : 'ไม่พบเชื่อมโยงซัพพลายเออร์ (พบในโรงงาน)'}
+                ต้นทาง: ${hasSupplier(r) ? escapeHtml(normalizeSupplier(r.supplier)) : 'ไม่พบเชื่อมโยงซัพพลายเออร์ (พบในโรงงาน)'}
               </div>
               ${r.notes ? `<p class="text-[11px] text-slate-600 dark:text-slate-300 bg-slate-100/80 dark:bg-slate-950/70 p-2 rounded-lg mt-1">${escapeHtml(r.notes)}</p>` : ''}
             </div>
@@ -1247,52 +1409,160 @@
     }
 
     function focusByCluster(clusterName) {
-      if (vizMode === 'matrix') switchVizMode('orbit');
       const nodeId = `CLUSTER|${clusterName}`;
-      const graph = buildUnifiedGraph(filteredRecords);
       focusedNodeId = nodeId;
+      if (vizMode === 'matrix') {
+        switchVizMode('orbit');
+      } else {
+        applyFocusHighlight(nodeId, currentGraph);
+      }
       document.getElementById('clear-focus-btn').classList.remove('hidden');
-      applyFocusHighlight(nodeId, graph);
-      const node = graph.nodes.find(n => n.id === nodeId);
+      const node = currentGraph.nodes.find(n => n.id === nodeId);
       if (node) renderCustomInvestigation(node.label, PALETTE.cluster.label, node.records, 'cluster');
     }
 
     // =========================================================================
-    // 7. SVG ZOOM & PAN INTERACTIONS
+    // 7. SVG DELEGATED INTERACTIONS, CURSOR-ANCHORED ZOOM & TOUCH PAN/PINCH
     // =========================================================================
     function initCanvasInteractions() {
       const svg = document.getElementById('spatial-svg');
 
+      // Delegated Hover on SVG Nodes
+      svg.addEventListener('mouseover', (e) => {
+        if (isDraggingCanvas) return;
+        const nodeEl = e.target.closest('.viz-node');
+        const nextId = nodeEl ? nodeEl.getAttribute('data-node-id') : null;
+        if (nextId !== hoveredNodeId) {
+          hoveredNodeId = nextId;
+          if (nextId) handleNodeHover(nextId);
+          else handleNodeLeave();
+        }
+      });
+
+      svg.addEventListener('mouseleave', () => {
+        if (hoveredNodeId) {
+          hoveredNodeId = null;
+          handleNodeLeave();
+        }
+      });
+
+      // Wheel Zoom Anchored to Cursor
       svg.addEventListener('wheel', (e) => {
         e.preventDefault();
+        const rect = svg.getBoundingClientRect();
         const factor = e.deltaY < 0 ? 1.12 : 0.89;
-        adjustZoom(factor);
+        adjustZoom(factor, e.clientX - rect.left, e.clientY - rect.top);
       }, { passive: false });
 
+      // Mouse Pan with Drag Threshold (prevents clearing focus after a pan)
       svg.addEventListener('mousedown', (e) => {
-        if (e.target.closest('.viz-node')) return;
+        if (e.button !== 0 || e.target.closest('.viz-node')) return;
         isDraggingCanvas = true;
+        hasDragged = false;
+        dragOrigin = { x: e.clientX, y: e.clientY };
         dragStart = { x: e.clientX - transform.x, y: e.clientY - transform.y };
+        svg.classList.add('cursor-grabbing');
+        svg.classList.remove('cursor-grab');
       });
 
       window.addEventListener('mousemove', (e) => {
         if (!isDraggingCanvas) return;
+        if (Math.hypot(e.clientX - dragOrigin.x, e.clientY - dragOrigin.y) > 4) {
+          hasDragged = true;
+        }
         transform.x = e.clientX - dragStart.x;
         transform.y = e.clientY - dragStart.y;
         updateSvgTransform();
       });
 
       window.addEventListener('mouseup', () => {
+        if (!isDraggingCanvas) return;
         isDraggingCanvas = false;
+        svg.classList.remove('cursor-grabbing');
+        svg.classList.add('cursor-grab');
       });
 
+      // Delegated Node Click & Background Focus Clear
       svg.addEventListener('click', (e) => {
-        if (e.target.id === 'spatial-svg') clearFocus();
+        if (hasDragged) {
+          hasDragged = false;
+          return;
+        }
+        const nodeEl = e.target.closest('.viz-node');
+        if (nodeEl) {
+          const nodeId = nodeEl.getAttribute('data-node-id');
+          if (nodeId) handleNodeClick(nodeId);
+        } else if (focusedNodeId) {
+          clearFocus();
+        }
+      });
+
+      // Touch Pan (1 finger) & Pinch Zoom (2 fingers)
+      svg.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          if (e.target.closest('.viz-node')) return;
+          const t = e.touches[0];
+          isDraggingCanvas = true;
+          hasDragged = false;
+          dragOrigin = { x: t.clientX, y: t.clientY };
+          dragStart = { x: t.clientX - transform.x, y: t.clientY - transform.y };
+        } else if (e.touches.length === 2) {
+          isDraggingCanvas = false;
+          hasDragged = true;
+          const [t1, t2] = e.touches;
+          pinchState = {
+            dist: Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1
+          };
+        }
+      }, { passive: true });
+
+      svg.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && pinchState) {
+          e.preventDefault();
+          const [t1, t2] = e.touches;
+          const dist = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY) || 1;
+          const factor = dist / pinchState.dist;
+          const rect = svg.getBoundingClientRect();
+          const midX = (t1.clientX + t2.clientX) / 2 - rect.left;
+          const midY = (t1.clientY + t2.clientY) / 2 - rect.top;
+          adjustZoom(factor, midX, midY);
+          pinchState.dist = dist;
+        } else if (e.touches.length === 1 && isDraggingCanvas) {
+          e.preventDefault();
+          const t = e.touches[0];
+          if (Math.hypot(t.clientX - dragOrigin.x, t.clientY - dragOrigin.y) > 4) {
+            hasDragged = true;
+          }
+          transform.x = t.clientX - dragStart.x;
+          transform.y = t.clientY - dragStart.y;
+          updateSvgTransform();
+        }
+      }, { passive: false });
+
+      svg.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) pinchState = null;
+        if (e.touches.length === 0) isDraggingCanvas = false;
+      });
+
+      svg.addEventListener('touchcancel', () => {
+        pinchState = null;
+        isDraggingCanvas = false;
       });
     }
 
-    function adjustZoom(factor) {
-      transform.k = Math.min(2.6, Math.max(0.45, transform.k * factor));
+    function adjustZoom(factor, anchorX, anchorY) {
+      const svg = document.getElementById('spatial-svg');
+      const rect = svg.getBoundingClientRect();
+      const ax = typeof anchorX === 'number' ? anchorX : (rect.width || 920) / 2;
+      const ay = typeof anchorY === 'number' ? anchorY : (rect.height || 580) / 2;
+
+      const prevK = transform.k;
+      const nextK = Math.min(2.6, Math.max(0.45, prevK * factor));
+      const ratio = nextK / prevK;
+
+      transform.x = ax - (ax - transform.x) * ratio;
+      transform.y = ay - (ay - transform.y) * ratio;
+      transform.k = nextK;
       updateSvgTransform();
     }
 
@@ -1339,13 +1609,13 @@
           <td class="py-2.5 px-3 font-mono font-bold text-fuchsia-600 dark:text-fuchsia-400">${escapeHtml(r.strainId)}</td>
           <td class="py-2.5 px-3 font-semibold text-violet-600 dark:text-violet-300">${escapeHtml(r.cluster)}</td>
           <td class="py-2.5 px-3 text-slate-500">${escapeHtml(r.typing || '-')}</td>
-          <td class="py-2.5 px-3 text-amber-700 dark:text-amber-300">${r.supplier ? escapeHtml(r.supplier) : '<span class="text-slate-400">—</span>'}</td>
+          <td class="py-2.5 px-3 text-amber-700 dark:text-amber-300">${hasSupplier(r) ? escapeHtml(normalizeSupplier(r.supplier)) : '<span class="text-slate-400">—</span>'}</td>
           <td class="py-2.5 px-3 font-semibold text-cyan-700 dark:text-cyan-400">${escapeHtml(r.plant)}</td>
           <td class="py-2.5 px-3">${escapeHtml(r.zone)}</td>
-          <td class="py-2.5 px-3 text-center font-mono font-bold">${r.count}</td>
+          <td class="py-2.5 px-3 text-center font-mono font-bold">${Number(r.count) || 1}</td>
           <td class="py-2.5 px-3 text-slate-500">${escapeHtml(r.date)}</td>
           <td class="py-2.5 px-3 text-right">
-            <button onclick="locateStrainFromModal('${escapeHtml(r.strainId)}')" class="px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold hover:bg-cyan-500/25">
+            <button type="button" data-strain-id="${escapeHtml(r.strainId)}" class="locate-strain-btn px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold hover:bg-cyan-500/25">
               ดูบนผัง
             </button>
           </td>
@@ -1355,13 +1625,15 @@
 
     function locateStrainFromModal(strainId) {
       closeDataModal();
-      if (vizMode === 'matrix') switchVizMode('orbit');
       const nodeId = `STRAIN|${strainId}`;
-      const graph = buildUnifiedGraph(filteredRecords);
       focusedNodeId = nodeId;
+      if (vizMode === 'matrix') {
+        switchVizMode('orbit');
+      } else {
+        applyFocusHighlight(nodeId, currentGraph);
+      }
       document.getElementById('clear-focus-btn').classList.remove('hidden');
-      applyFocusHighlight(nodeId, graph);
-      const node = graph.nodes.find(n => n.id === nodeId);
+      const node = currentGraph.nodes.find(n => n.id === nodeId);
       if (node) renderCustomInvestigation(node.label, PALETTE.strain.label, node.records, 'strain');
     }
 
@@ -1370,16 +1642,17 @@
       const fd = new FormData(e.target);
       const newRec = {
         id: Date.now(),
-        strainId: fd.get('strainId').trim(),
-        cluster: fd.get('cluster').trim(),
-        typing: fd.get('typing').trim() || '-',
-        supplier: fd.get('supplier').trim(),
-        plant: fd.get('plant'),
-        zone: fd.get('zone'),
-        count: parseInt(fd.get('count'), 10) || 1,
+        strainId: String(fd.get('strainId') || '').trim(),
+        cluster: String(fd.get('cluster') || '').trim() || 'Unique / Sporadic',
+        typing: String(fd.get('typing') || '').trim() || '-',
+        supplier: normalizeSupplier(fd.get('supplier')),
+        plant: String(fd.get('plant') || '').trim(),
+        zone: String(fd.get('zone') || '').trim() || 'ไม่ระบุโซน',
+        count: Math.max(1, parseInt(fd.get('count'), 10) || 1),
         date: fd.get('date') || '2026-12-03',
-        notes: fd.get('notes').trim()
+        notes: String(fd.get('notes') || '').trim()
       };
+      if (!newRec.strainId || !newRec.plant) return;
       records.unshift(newRec);
       e.target.reset();
       syncFilterDropdowns();
@@ -1394,15 +1667,62 @@
         ['LM-2026-20', 'Cluster CL-01', '1/2a • WGS-ST155', 'ซัพพลายเออร์ A (เนื้อไก่สด)', 'โรงงาน 1', 'พื้นที่รับวัตถุดิบ', '2', '2026-12-03', 'ตัวอย่างข้อมูล CSV'],
         ['LM-2026-21', 'Cluster CL-02', '4b • cgMLST-CT88', '', 'โรงงาน 3', 'ท่อระบายน้ำ / พื้นเปียก', '3', '2026-12-03', 'ไม่พบเชื่อมโยงซัพพลายเออร์']
       ];
-      const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.map(v => `"${v}"`).join(','))].join('\n');
+      const csvCell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.map(csvCell).join(','))].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = 'listeria_biotrace_template.csv';
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       showToast('ดาวน์โหลดแบบฟอร์ม CSV เรียบร้อยแล้ว', 'success');
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+      const clean = String(text ?? '').replace(/^\uFEFF/, '');
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (clean[i + 1] === '"') {
+              field += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\r' || ch === '\n') {
+            if (ch === '\r' && clean[i + 1] === '\n') i++;
+            row.push(field.trim());
+            if (row.some(cell => cell !== '')) rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field !== '' || row.length > 0) {
+        row.push(field.trim());
+        if (row.some(cell => cell !== '')) rows.push(row);
+      }
+      return rows;
     }
 
     function handleCSVUpload(event) {
@@ -1410,43 +1730,37 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
-        const lines = e.target.result.replace(/\r/g, '').split('\n').filter(l => l.trim());
-        if (lines.length < 2) return showToast('ไฟล์ CSV ไม่มีข้อมูล', 'error');
-        const parseLine = (line) => {
-          const out = []; let cur = ''; let q = false;
-          for (let ch of line) {
-            if (ch === '"') q = !q;
-            else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
-            else cur += ch;
-          }
-          out.push(cur.trim());
-          return out;
-        };
-        const headers = parseLine(lines[0]).map(h => h.replace(/^\uFEFF/, ''));
+        const parsedRows = parseCSV(e.target.result);
+        if (parsedRows.length < 2) return showToast('ไฟล์ CSV ไม่มีข้อมูล', 'error');
+
+        const headers = parsedRows[0].map(h => h.trim());
         const imported = [];
-        for (let i = 1; i < lines.length; i++) {
-          const cols = parseLine(lines[i]);
+        for (let i = 1; i < parsedRows.length; i++) {
+          const cols = parsedRows[i];
           const obj = {};
-          headers.forEach((h, idx) => obj[h] = cols[idx] || '');
+          headers.forEach((h, idx) => { obj[h] = cols[idx] || ''; });
           if (obj.strainId && obj.plant) {
             imported.push({
               id: i,
-              strainId: obj.strainId,
-              cluster: obj.cluster || 'Unique / Sporadic',
-              typing: obj.typing || obj.serotype || '-',
-              supplier: (obj.supplier && !obj.supplier.includes('ไม่พบ')) ? obj.supplier : '',
-              plant: obj.plant,
-              zone: obj.zone || 'ไม่ระบุโซน',
-              count: parseInt(obj.count, 10) || 1,
-              date: obj.date || obj.lastDate || '-',
-              notes: obj.notes || ''
+              strainId: obj.strainId.trim(),
+              cluster: obj.cluster.trim() || 'Unique / Sporadic',
+              typing: (obj.typing || obj.serotype || '-').trim(),
+              supplier: normalizeSupplier(obj.supplier),
+              plant: obj.plant.trim(),
+              zone: obj.zone.trim() || 'ไม่ระบุโซน',
+              count: Math.max(1, parseInt(obj.count, 10) || 1),
+              date: (obj.date || obj.lastDate || '-').trim(),
+              notes: (obj.notes || '').trim()
             });
           }
         }
         if (!imported.length) return showToast('รูปแบบคอลัมน์ CSV ไม่ถูกต้อง', 'error');
+
         records = imported;
         document.getElementById('dataset-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span> ไฟล์นำเข้า: ${escapeHtml(file.name)}`;
         document.getElementById('modal-reset-demo-btn').classList.remove('hidden');
+        clearFilterControls();
+        resetViewTransform();
         syncFilterDropdowns();
         applyFilters();
         closeDataModal();
@@ -1460,6 +1774,8 @@
       records = JSON.parse(JSON.stringify(DEMO_DATASET));
       document.getElementById('dataset-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> ข้อมูลจำลองสำหรับสาธิต (Demo Dataset)`;
       document.getElementById('modal-reset-demo-btn').classList.add('hidden');
+      clearFilterControls();
+      resetViewTransform();
       syncFilterDropdowns();
       applyFilters();
       showToast('คืนค่าชุดข้อมูลจำลองเรียบร้อยแล้ว', 'info');

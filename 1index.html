@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Microbio | ระบบบันทึกและสืบค้นต้นตอเชื้อจุลชีววิทยา (4 โรงย่อย)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Sarabun', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', 'Sarabun', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .pulse-alert {
+            animation: pulseRed 2s infinite;
+        }
+        @keyframes pulseRed {
+            0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.35); }
+            70% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+        }
+        .flow-line-animated {
+            stroke-dasharray: 8 6;
+            animation: dashScroll 1.2s linear infinite;
+        }
+        @keyframes dashScroll {
+            to { stroke-dashoffset: -28; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- TOP HEADER & NAVIGATION TABS                                          -->
+    <!-- ===================================================================== -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <!-- Top Brand Bar -->
+            <div class="flex flex-wrap items-center justify-between py-3.5 gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-lg shadow-emerald-950/50">
+                        <i class="fa-solid fa-microscope text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl font-bold tracking-tight text-white">Demo <span class="text-emerald-400">Microbio</span></h1>
+                            <span class="text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/30 px-2.5 py-0.5 rounded-full">QA Lab System</span>
+                        </div>
+                        <p class="text-xs text-slate-400">ระบบบันทึกและสืบค้นต้นตอเชื้อจุลชีววิทยา (4 โรงย่อย)</p>
+                    </div>
+                </div>
+
+                <!-- Utility Action Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="loadSampleData(false)" class="text-xs bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-medium">
+                        <i class="fa-solid fa-flask-vial"></i>
+                        <span>โหลดข้อมูลตัวอย่างจำลอง</span>
+                    </button>
+                    <button onclick="exportCSV()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-medium">
+                        <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                        <span>ส่งออก Excel (CSV)</span>
+                    </button>
+                    <button onclick="exportJSON()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-medium">
+                        <i class="fa-solid fa-download text-sky-400"></i>
+                        <span>สำรอง JSON</span>
+                    </button>
+                    <label class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-medium cursor-pointer">
+                        <i class="fa-solid fa-upload text-amber-400"></i>
+                        <span>กู้คืน JSON</span>
+                        <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                    </label>
+                    <button onclick="confirmClearAll()" class="text-xs bg-rose-950/70 hover:bg-rose-900 text-rose-300 border border-rose-800/60 px-3 py-2 rounded-xl transition flex items-center gap-1.5 font-medium">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span class="hidden sm:inline">ล้างข้อมูลทั้งหมด</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs (Tab 1: บันทึกผลตรวจ is Default Active) -->
+            <nav class="flex space-x-1 overflow-x-auto pt-1 border-t border-slate-800">
+                <button onclick="switchTab('entry')" id="tab-entry" class="nav-tab px-4 py-3 text-sm font-semibold border-b-2 border-emerald-400 text-emerald-400 flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-pen-to-square"></i> บันทึกผลตรวจ
+                </button>
+                <button onclick="switchTab('map')" id="tab-map" class="nav-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-sitemap"></i> ผังโรงงาน & การโยงเชื้อ
+                </button>
+                <button onclick="switchTab('ai')" id="tab-ai" class="nav-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> AI สืบค้นต้นตอ & ช่องโหว่
+                    <span id="badge-positive-count" class="bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('clusters')" id="tab-clusters" class="nav-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-circle-nodes text-rose-400"></i> คลัสเตอร์ (Clusters)
+                    <span id="badge-cluster-count" class="bg-amber-500 text-slate-950 text-[10px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-chart-column"></i> ภาพรวม & ประวัติทั้งหมด
+                </button>
+                <button onclick="switchTab('settings')" id="tab-settings" class="nav-tab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-white flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-sliders"></i> ตั้งค่า 4 โรงย่อย
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTENT CONTAINER                                                -->
+    <!-- ===================================================================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ================================================================= -->
+        <!-- TAB 1: บันทึกผลตรวจ (DATA ENTRY - DEFAULT LANDING PAGE)           -->
+        <!-- ================================================================= -->
+        <section id="view-entry" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Left Form (7 cols) -->
+            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-800 px-6 py-4 text-white flex items-center justify-between">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-file-medical text-emerald-400"></i> บันทึกผลการตรวจจุลชีววิทยา
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-0.5">เลือกประเภทการตรวจ ระบุโรงย่อย และสถานะพบหรือไม่พบเชื้อ</p>
+                    </div>
+                    <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-1 rounded-full font-semibold">Auto-Save</span>
+                </div>
+
+                <form id="entryForm" onsubmit="handleEntrySubmit(event)" class="p-6 space-y-5">
+                    <!-- Entry Type Toggle -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">1. ประเภทตัวอย่างที่ตรวจ</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="entryType" value="FOOD" checked onchange="toggleEntryTypeFields()" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-sky-600 peer-checked:bg-sky-50/70 transition flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-sky-100 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-utensils"></i></div>
+                                    <div>
+                                        <div class="text-sm font-bold text-slate-800">ตรวจผลิตภัณฑ์อาหาร</div>
+                                        <div class="text-[11px] text-slate-500">Product / วัตถุดิบ</div>
+                                    </div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="entryType" value="SWAB" onchange="toggleEntryTypeFields()" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-teal-600 peer-checked:bg-teal-50/70 transition flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-teal-100 text-teal-600 flex items-center justify-center"><i class="fa-solid fa-vial-circle-check"></i></div>
+                                    <div>
+                                        <div class="text-sm font-bold text-slate-800">ตรวจ Swab พื้นที่</div>
+                                        <div class="text-[11px] text-slate-500">สายพาน / พื้น / น้ำ / คน</div>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Date & Sub-Plant -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">2. วันที่สุ่มตรวจ</label>
+                            <input type="date" id="f-date" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">3. โรงย่อย / พื้นที่ส่วนกลาง</label>
+                            <select id="f-plant" onchange="onEntryPlantChange()" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-semibold bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                        </div>
+                    </div>
+
+                    <!-- FOOD Specific Fields -->
+                    <div id="section-food-fields" class="space-y-4 p-4 rounded-2xl bg-sky-50/50 border border-sky-200/80">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">ชื่อผลิตภัณฑ์ / เมนูอาหาร *</label>
+                                <input type="text" id="f-product-name" list="datalist-products" placeholder="เลือกหรือพิมพ์ชื่อเมนู..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                <datalist id="datalist-products"></datalist>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">ขั้นตอนการผลิตที่สุ่มตรวจ</label>
+                                <select id="f-process" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                                    <option value="รับวัตถุดิบ (Receiving)">รับวัตถุดิบ (Receiving)</option>
+                                    <option value="เตรียมวัตถุดิบ (Preparation)">เตรียมวัตถุดิบ (Preparation)</option>
+                                    <option value="หลังปรุงสุก (Post-Cooking)">หลังปรุงสุก (Post-Cooking)</option>
+                                    <option value="จุดบรรจุ (Packaging Line)" selected>จุดบรรจุ (Packaging Line)</option>
+                                    <option value="ห้องเย็นรอส่ง (Chiller / FG)">ห้องเย็นรอส่ง (Chiller / FG)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">ซัพพลายเออร์วัตถุดิบหลัก</label>
+                                <input type="text" id="f-supplier" placeholder="เช่น บจก. สยามซีฟู้ดส์" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Lot No. / Batch</label>
+                                <input type="text" id="f-lot" placeholder="เช่น LOT-001" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SWAB Specific Fields -->
+                    <div id="section-swab-fields" class="hidden space-y-4 p-4 rounded-2xl bg-teal-50/50 border border-teal-200/80">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">โซนการตรวจ (EMP Zone)</label>
+                                <select id="f-zone" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <option value="Zone 1: สัมผัสอาหารโดยตรง">Zone 1: สัมผัสอาหารโดยตรง (สายพาน/เขียง)</option>
+                                    <option value="Zone 2: โครงเครื่องจักร">Zone 2: โครงเครื่องจักร / ปุ่มกด</option>
+                                    <option value="Zone 3: พื้น/ท่อระบายน้ำ/แอร์">Zone 3: พื้น / ท่อระบายน้ำ / คอยล์แอร์</option>
+                                    <option value="Zone 4: พื้นที่นอกไลน์">Zone 4: พื้นที่นอกไลน์ / ห้องแต่งตัว</option>
+                                    <option value="ระบบน้ำ/น้ำแข็ง">ระบบน้ำ RO / น้ำล้าง / น้ำแข็ง</option>
+                                    <option value="สุขอนามัยพนักงาน">สุขอนามัยพนักงาน (มือ / ถุงมือ)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">จุด Swab ย่อย / อุปกรณ์ *</label>
+                                <input type="text" id="f-swab-point" list="datalist-swabs" placeholder="เลือกหรือพิมพ์จุด Swab..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <datalist id="datalist-swabs"></datalist>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Result Status (Detected vs Not Detected ONLY) -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">4. ผลการตรวจทางจุลชีววิทยา</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="entryResult" value="NOT_DETECTED" checked onchange="togglePathogenBox()" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 text-center transition">
+                                    <div class="text-sm font-bold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> ไม่พบเชื้อ (Not Detected)</div>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="entryResult" value="DETECTED" onchange="togglePathogenBox()" class="peer sr-only">
+                                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-rose-600 peer-checked:bg-rose-50 text-center transition">
+                                    <div class="text-sm font-bold text-rose-700"><i class="fa-solid fa-biohazard mr-1"></i> พบเชื้อ (Detected)</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Pathogen Selector (Visible only when DETECTED) -->
+                    <div id="pathogen-select-box" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 space-y-2">
+                        <label class="block text-xs font-bold text-rose-800">ระบุชนิดเชื้อจุลินทรีย์ที่พบ *</label>
+                        <select id="f-pathogen" class="w-full rounded-xl border border-rose-300 px-3.5 py-2.5 text-sm font-bold text-rose-900 bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            <option value="Listeria monocytogenes">Listeria monocytogenes</option>
+                            <option value="Salmonella spp.">Salmonella spp.</option>
+                            <option value="Staphylococcus aureus">Staphylococcus aureus</option>
+                            <option value="E. coli / Coliforms">E. coli / Coliforms</option>
+                            <option value="Bacillus cereus">Bacillus cereus</option>
+                            <option value="Yeast & Mold">Yeast & Mold</option>
+                        </select>
+                    </div>
+
+                    <!-- Notes -->
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1.5">หมายเหตุเพิ่มเติม (ถ้ามี)</label>
+                        <input type="text" id="f-notes" placeholder="เช่น สภาพความชื้น รอยแตก หรือรายละเอียดล็อต..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="flex items-center justify-end gap-3 pt-2">
+                        <button type="button" onclick="resetEntryForm()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-600 text-sm font-semibold hover:bg-slate-50 transition">
+                            ล้างฟอร์ม
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> บันทึกข้อมูลถาวร
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Right Recent Entries Feed (5 cols) -->
+            <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-sky-600"></i> รายการบันทึกล่าสุด
+                    </h3>
+                    <button onclick="switchTab('dashboard')" class="text-xs font-bold text-sky-600 hover:underline">ดูทั้งหมด &rarr;</button>
+                </div>
+                <div id="recent-entries-list" class="divide-y divide-slate-100 overflow-y-auto max-h-[680px]"></div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 2: ผังโรงงาน & การโยงเชื้อ (CLEAN CONCEPT FLOW DIAGRAM)         -->
+        <!-- ================================================================= -->
+        <section id="view-map" class="hidden space-y-4">
+            <!-- Minimalist Header & Filters -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                        <i class="fa-solid fa-diagram-project"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm sm:text-base font-bold text-slate-800">ผังเส้นโยงต้นตอการพบเชื้อ (Concept Flow)</h2>
+                        <p class="text-[11px] text-slate-500">แสดงเส้นทางเชื่อมโยงจากจุดร่วม/ซัพพลายเออร์ ไปยังโรงย่อย โซน และจุดที่พบเชื้อ</p>
+                    </div>
+                </div>
+
+                <!-- Minimalist Filters -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="map-filter-pathogen" onchange="renderMapView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <option value="ALL">🦠 เชื้อทุกชนิด</option>
+                        <option value="Listeria monocytogenes">Listeria monocytogenes</option>
+                        <option value="Salmonella spp.">Salmonella spp.</option>
+                        <option value="Staphylococcus aureus">Staphylococcus aureus</option>
+                        <option value="E. coli / Coliforms">E. coli / Coliforms</option>
+                        <option value="Bacillus cereus">Bacillus cereus</option>
+                        <option value="Yeast & Mold">Yeast & Mold</option>
+                    </select>
+
+                    <select id="map-filter-days" onchange="renderMapView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <option value="7">ย้อนหลัง 7 วัน</option>
+                        <option value="14" selected>ย้อนหลัง 14 วัน</option>
+                        <option value="30">ย้อนหลัง 30 วัน</option>
+                        <option value="90">ทั้งหมด</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Main Concept Flow Viewport -->
+            <div id="map-canvas"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 3: AI สืบค้นต้นตอ & ช่องโหว่ (ROOT CAUSE & GAP ANALYSIS)       -->
+        <!-- ================================================================= -->
+        <section id="view-ai" class="hidden space-y-6">
+            <div class="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 rounded-2xl p-6 text-white shadow-md">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <span class="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Traceability Engine (±7 Days)</span>
+                        <h2 class="text-xl sm:text-2xl font-bold mt-2 flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i> AI สืบค้นต้นตอเชื้อ & วิเคราะห์ช่องโหว่เชิงระบบ
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                            เลือกเคสที่ <b>"พบเชื้อ"</b> ระบบจะเชื่อมโยงข้อมูลการตรวจภายในช่วง ±7 วัน เพื่อหาจุดเริ่มต้นและชี้ช่องโหว่พร้อมแนวทางแก้ไข (CAPA)
+                        </p>
+                    </div>
+
+                    <div class="w-full lg:w-96 bg-white/10 backdrop-blur-sm p-3.5 rounded-xl border border-white/15">
+                        <label class="block text-xs font-semibold text-emerald-300 mb-1.5">เลือกเคสที่พบเชื้อ (Detected Case):</label>
+                        <select id="ai-case-select" onchange="renderAIView()" class="w-full rounded-xl bg-slate-900 text-white border border-slate-600 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ai-output"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 4: คลัสเตอร์ (CLUSTER INTELLIGENCE)                           -->
+        <!-- ================================================================= -->
+        <section id="view-clusters" class="hidden space-y-6">
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-nodes text-rose-600"></i> การจัดกลุ่มคลัสเตอร์การระบาด (Cluster Intelligence)
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">รวบรวมเหตุการณ์ที่พบเชื้อชนิดเดียวกันภายในช่วงเวลาที่กำหนด แยกตามคลัสเตอร์ภายในโรงย่อย ข้ามโรงย่อย และซัพพลายเออร์</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <label class="text-xs font-semibold text-slate-600">ช่วงเวลาจัดกลุ่ม:</label>
+                    <select id="cluster-days-select" onchange="renderClustersView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold bg-slate-50 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                        <option value="7">ภายใน 7 วัน</option>
+                        <option value="14" selected>ภายใน 14 วัน</option>
+                        <option value="30">ภายใน 30 วัน</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="clusters-output" class="space-y-5"></div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 5: ภาพรวม & ประวัติทั้งหมด (DASHBOARD & ALL RECORDS)          -->
+        <!-- ================================================================= -->
+        <section id="view-dashboard" class="hidden space-y-6">
+            <!-- 4 KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">จำนวนตรวจทั้งหมด</p>
+                        <h3 id="stat-total" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center text-lg"><i class="fa-solid fa-vials"></i></div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-rose-600">จำนวนที่พบเชื้อ (Detected)</p>
+                        <h3 id="stat-detected" class="text-2xl font-bold text-rose-600 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg"><i class="fa-solid fa-biohazard"></i></div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">อัตราการพบเชื้อ (%)</p>
+                        <h3 id="stat-rate" class="text-2xl font-bold text-amber-600 mt-1">0%</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg"><i class="fa-solid fa-percent"></i></div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">พื้นที่ที่พบเชื้อสูงสุด</p>
+                        <h3 id="stat-top-plant" class="text-base font-bold text-slate-800 mt-1">-</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg"><i class="fa-solid fa-industry"></i></div>
+                </div>
+            </div>
+
+            <!-- Bar Charts: By Sub-Plant & By Zone -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-industry text-sky-600"></i> อัตราการพบเชื้อแยกตามโรงย่อย & พื้นที่ส่วนกลาง
+                    </h3>
+                    <div id="chart-by-plant" class="space-y-3.5"></div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-amber-500"></i> จำนวนการพบเชื้อแยกตามประเภทจุดตรวจ (โซน)
+                    </h3>
+                    <div id="chart-by-zone" class="space-y-3.5"></div>
+                </div>
+            </div>
+
+            <!-- Master Searchable History Table -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+                    <h3 class="text-base font-bold text-slate-800">ประวัติการตรวจทั้งหมด (Master Records)</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" id="tbl-search" onkeyup="renderDashboardView()" placeholder="ค้นหาเมนู, จุด Swab, ซัพพลายเออร์..." class="rounded-xl border border-slate-300 px-3 py-2 text-xs w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                        <select id="tbl-filter-plant" onchange="renderDashboardView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white"></select>
+                        <select id="tbl-filter-result" onchange="renderDashboardView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                            <option value="ALL">ทุกสถานะ (พบ / ไม่พบ)</option>
+                            <option value="DETECTED">เฉพาะพบเชื้อ (Detected)</option>
+                            <option value="NOT_DETECTED">ไม่พบเชื้อ (Not Detected)</option>
+                        </select>
+                        <select id="tbl-filter-pathogen" onchange="renderDashboardView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                            <option value="ALL">เชื้อทุกชนิด</option>
+                            <option value="Listeria monocytogenes">Listeria monocytogenes</option>
+                            <option value="Salmonella spp.">Salmonella spp.</option>
+                            <option value="Staphylococcus aureus">Staphylococcus aureus</option>
+                            <option value="E. coli / Coliforms">E. coli / Coliforms</option>
+                            <option value="Bacillus cereus">Bacillus cereus</option>
+                            <option value="Yeast & Mold">Yeast & Mold</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+                                <th class="py-3 px-4 font-bold">วันที่</th>
+                                <th class="py-3 px-4 font-bold">โรงย่อย / พื้นที่</th>
+                                <th class="py-3 px-4 font-bold">ประเภท</th>
+                                <th class="py-3 px-4 font-bold">รายละเอียด (เมนู / จุด Swab)</th>
+                                <th class="py-3 px-4 font-bold">โซน / ขั้นตอน</th>
+                                <th class="py-3 px-4 font-bold text-center">ผลการตรวจ</th>
+                                <th class="py-3 px-4 font-bold">ชนิดเชื้อที่พบ</th>
+                                <th class="py-3 px-4 font-bold text-right">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="master-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- TAB 6: ตั้งค่า 4 โรงย่อย (SUB-PLANTS SETTINGS)                     -->
+        <!-- ================================================================= -->
+        <section id="view-settings" class="hidden max-w-4xl mx-auto">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-slate-800 px-6 py-4 text-white flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-emerald-400"></i> ตั้งค่า 4 โรงย่อยภายใน (Sub-Plants Configuration)
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-0.5">ปรับแต่งชื่อโรงย่อย ประเภทสินค้าหลัก เมนูแนะนำ และจุด Swab ประจำโรงย่อยได้ตามต้องการ</p>
+                    </div>
+                    <button onclick="resetPlantsDefault()" class="text-xs bg-slate-700 hover:bg-slate-600 text-amber-300 px-3 py-2 rounded-xl transition font-medium">
+                        คืนค่าเริ่มต้น 4 โรงย่อย
+                    </button>
+                </div>
+
+                <div id="settings-container" class="p-6 space-y-5"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-box" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <!-- Custom Confirmation Modal (No browser alert/confirm) -->
+    <div id="modal-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center gap-3 text-rose-600 mb-3">
+                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h3 id="modal-confirm-title" class="text-lg font-bold text-slate-800">ยืนยันการทำรายการ</h3>
+            </div>
+            <p id="modal-confirm-desc" class="text-sm text-slate-600 mb-6"></p>
+            <div class="flex justify-end gap-3">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 text-sm font-medium hover:bg-slate-50">ยกเลิก</button>
+                <button id="modal-confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STORAGE KEYS & DEFAULT CONFIGURATION (4 SUB-PLANTS + SHARED FACILITIES)
+        // =========================================================================
+        const DB_RECORDS_KEY = 'demo_microbio_db_v2';
+        const DB_PLANTS_KEY = 'demo_microbio_plants_v2';
+
+        const DEFAULT_PLANTS = [
+            {
+                id: 'PLANT-1',
+                shortName: 'โรงย่อย 1',
+                name: 'โรงย่อย 1: อาหารแช่เยือกแข็ง & ติ่มซำ',
+                category: 'อาหารแช่เยือกแข็ง & ติ่มซำ',
+                icon: 'fa-snowflake',
+                products: ['ซาลาเปาหมูสับไข่เค็ม', 'ขนมจีบกุ้ง', 'เกี๊ยวซ่าหมู', 'ข้าวกล่องแช่แข็ง'],
+                swabPoints: ['สายพานเข้าเครื่อง IQF', 'เครื่องปั้นจีบซาลาเปา ไลน์ 1', 'ท่อระบายน้ำห้องผสมไส้', 'คอยล์เย็นห้องแช่แข็ง']
+            },
+            {
+                id: 'PLANT-2',
+                shortName: 'โรงย่อย 2',
+                name: 'โรงย่อย 2: อาหารแช่เย็นพร้อมรับประทาน',
+                category: 'อาหารแช่เย็นพร้อมรับประทาน',
+                icon: 'fa-bowl-rice',
+                products: ['ข้าวผัดปู', 'ข้าวกะเพราหมูสับ', 'สปาเก็ตตี้แช่เย็น', 'ข้าวพะแนงไก่'],
+                swabPoints: ['สายพานบรรจุถาด ไลน์ 2', 'เครื่องลดอุณหภูมิ (Blast Chiller)', 'หัวจ่ายซอสอัตโนมัติ', 'ท่อระบายน้ำห้องประกอบอาหาร']
+            },
+            {
+                id: 'PLANT-3',
+                shortName: 'โรงย่อย 3',
+                name: 'โรงย่อย 3: เบเกอรี่และขนมอบ',
+                category: 'เบเกอรี่และขนมอบ',
+                icon: 'fa-bread-slice',
+                products: ['ขนมปังแซนด์วิช', 'ขนมปังไส้ครีม', 'พายไก่', 'เอแคลร์ครีมสด'],
+                swabPoints: ['สายพานพักเย็นหลังอบ', 'หัวฉีดไส้ครีม (Filling Nozzle)', 'เครื่องสไลซ์ขนมปัง', 'ฟิลเตอร์แอร์ห้องบรรจุเบเกอรี่']
+            },
+            {
+                id: 'PLANT-4',
+                shortName: 'โรงย่อย 4',
+                name: 'โรงย่อย 4: อาหารสดพร้อมทาน / ซูชิ / สลัด',
+                category: 'อาหารสดพร้อมทาน / ซูชิ / สลัด',
+                icon: 'fa-leaf',
+                products: ['แซนด์วิชสดแฮมชีส', 'โอนิกิริแซลมอน', 'สลัดผักอกไก่', 'ซูชิโรลรวมมิตร'],
+                swabPoints: ['เขียง/มีดหั่นผักสดและปลาดิบ', 'อ่างล้างผักโอโซน', 'เครื่องปั้นข้าวซูชิ', 'ถุงมือพนักงานประกอบสลัด']
+            },
+            {
+                id: 'SHARED',
+                shortName: 'พื้นที่ส่วนกลาง',
+                name: 'พื้นที่ส่วนกลาง (ระบบน้ำ RO/น้ำแข็ง, คลังวัตถุดิบ, ห้องแต่งตัว)',
+                category: 'Shared Facilities (ระบบน้ำ / คลังวัตถุดิบ / บุคลากร)',
+                icon: 'fa-faucet-drip',
+                isShared: true,
+                products: ['น้ำแข็งเกล็ดส่วนกลาง', 'วัตถุดิบรับเข้าคลังกลาง'],
+                swabPoints: ['ถังพักน้ำ RO ส่วนกลาง', 'ก๊อกน้ำล้างมือหน้าทางเข้าไลน์', 'คลังรับวัตถุดิบกลาง', 'ห้องแต่งตัวพนักงานส่วนกลาง']
+            }
+        ];
+
+        // Microbiological Knowledge Base for Root Cause & System Gap Analysis
+        const PATHOGEN_KNOWLEDGE = {
+            'Listeria monocytogenes': {
+                gapTitle: 'ช่องโหว่ไบโอฟิล์มและการแยกโซน (Biofilm & Zoning Gap)',
+                gapBullets: [
+                    'ความชื้นสะสมในท่อระบายน้ำ พื้นเปียก หรือรอยแตกของสายพาน ทำให้เชื้อสร้างชั้น Biofilm เกาะแน่น',
+                    'การฉีดน้ำแรงดันสูงล้างพื้นขณะเปิดไลน์ ทำให้ละอองเชื้อฟุ้งขึ้นสัมผัสอาหารพร้อมทาน'
+                ],
+                behavior: 'เจริญเติบโตได้ในอุณหภูมิต่ำ (0–4°C) มักซ่อนตัวตามท่อระบายน้ำและสายพานที่ล้างไม่ทั่วถึง',
+                capa: [
+                    'ทำ Deep Cleaning ด้วยน้ำยาฆ่าเชื้อ QAC หรือ Peracetic Acid สลับชนิดเพื่อทำลาย Biofilm',
+                    'งดฉีดน้ำล้างพื้นหรือท่อระบายน้ำขณะที่ยังมีอาหารเปิดเปลือยอยู่บนสายพาน',
+                    'กักกันสินค้าล็อตที่เกี่ยวข้อง และสุ่ม Swab ซ้ำต่อเนื่อง 5 วัน'
+                ]
+            },
+            'Salmonella spp.': {
+                gapTitle: 'ช่องโหว่ซัพพลายเออร์และการแยกโซนดิบ-สุก (IQA & Cross-Contamination)',
+                gapBullets: [
+                    'วัตถุดิบดิบ (เนื้อสัตว์ ไข่ ผักสด) ปนเปื้อนมาจากซัพพลายเออร์โดยขาดการคัดกรองก่อนเข้าไลน์',
+                    'มีการใช้ภาชนะ เขียง มีด หรือรถเข็นปะปนกันระหว่างโซนวัตถุดิบดิบกับโซนอาหารปรุงสุก'
+                ],
+                behavior: 'มักปนเปื้อนมากับวัตถุดิบดิบจากซัพพลายเออร์ หรือเกิดการปนเปื้อนข้ามหลังขั้นตอนปรุงสุก',
+                capa: [
+                    'ทวนสอบซัพพลายเออร์ (Supplier Audit) และเพิ่มความถี่การสุ่มตรวจ IQA วัตถุดิบรับเข้า',
+                    'ตรวจสอบบันทึกอุณหภูมิ-เวลาจุดวิกฤต (Cooking CCP) ย้อนหลังในล็อตที่พบเชื้อ',
+                    'แยกสีอุปกรณ์และเส้นทางเดินพนักงานระหว่างโซนดิบกับโซนสุกอย่างเด็ดขาด'
+                ]
+            },
+            'E. coli / Coliforms': {
+                gapTitle: 'ช่องโหว่ระบบน้ำส่วนกลางและสุขอนามัย (Water & Hygiene Gap)',
+                gapBullets: [
+                    'ระดับคลอรีนอิสระคงเหลือในระบบน้ำ RO หรือน้ำล้างวัตถุดิบต่ำกว่าเกณฑ์มาตรฐาน',
+                    'พนักงานล้างมือไม่ถูกขั้นตอน หรือการล้างทำความสะอาดเครื่องจักร (CIP/COP) ไม่สมบูรณ์'
+                ],
+                behavior: 'บ่งชี้ความบกพร่องของระบบฆ่าเชื้อในน้ำใช้ สุขอนามัยมือพนักงาน หรือการล้างเครื่องจักร',
+                capa: [
+                    'ตรวจวัดค่าคลอรีนอิสระ (0.5–2.0 ppm) ในถังพักน้ำ RO ส่วนกลางและจุดปลายท่อทันที',
+                    'สุ่ม Swab มือ/ถุงมือพนักงาน และทบทวนขั้นตอนการล้างมือและจุ่มแอลกอฮอล์ก่อนเข้าไลน์',
+                    'ทวนสอบความเข้มข้นน้ำยาล้างและตรวจ ATP ก่อนเริ่มเดินเครื่องจักร (Pre-Op Check)'
+                ]
+            },
+            'Staphylococcus aureus': {
+                gapTitle: 'ช่องโหว่การคัดกรองสุขภาพและระเบียบถุงมือ (Personnel Hygiene Gap)',
+                gapBullets: [
+                    'พนักงานที่มีบาดแผลที่มือหรืออาการทางเดินหายใจปฏิบัติงานสัมผัสอาหารโดยตรง',
+                    'ไม่เปลี่ยนถุงมือตามรอบเวลา หรือสวมหน้ากากอนามัยไม่คลุมจมูกขณะประกอบอาหาร'
+                ],
+                behavior: 'อาศัยอยู่ตามผิวหนัง บาดแผล และโพรงจมูก แพร่เข้าสู่อาหารผ่านการสัมผัสด้วยมือโดยตรง',
+                capa: [
+                    'ตรวจคัดกรองบาดแผลที่มือและอาการหวัดของพนักงานทุกคนก่อนเข้าไลน์ผลิต',
+                    'บังคับเปลี่ยนถุงมือใหม่ทุก 2 ชั่วโมง หรือทันทีหลังสัมผัสพื้นผิวที่ไม่ใช่อาหาร',
+                    'ควบคุมอุณหภูมิห้องประกอบอาหารให้ต่ำกว่า 15°C เพื่อยับยั้งการเจริญของเชื้อ'
+                ]
+            },
+            'Bacillus cereus': {
+                gapTitle: 'ช่องโหว่การลดอุณหภูมิหลังปรุงสุก (Slow Cooling Gap)',
+                gapBullets: [
+                    'บรรจุข้าวหรืออาหารหลังหุงต้มในภาชนะที่หนาเกินไป ทำให้อาหารเย็นตัวช้า',
+                    'อาหารค้างอยู่ในช่วงอุณหภูมิอันตราย (10–50°C) นานเกินไป ทำให้สปอร์งอกและเพิ่มจำนวน'
+                ],
+                behavior: 'สร้างสปอร์ทนความร้อนสูง มักพบในวัตถุดิบข้าว/แป้ง หากลดอุณหภูมิหลังหุงต้มช้าสปอร์จะงอกตัว',
+                capa: [
+                    'ตรวจสอบเครื่อง Blast Chiller ให้ลดอุณหภูมิจาก 60°C ลงต่ำกว่า 10°C ตามเวลาที่กำหนด',
+                    'เกลี่ยความหนาของข้าว/อาหารในถาดให้บางลงขณะเข้าเครื่องลดอุณหภูมิ',
+                    'ตรวจสอบความชื้นและการจัดเก็บวัตถุดิบแห้ง (ข้าวสาร แป้ง เครื่องเทศ)'
+                ]
+            },
+            'Yeast & Mold': {
+                gapTitle: 'ช่องโหว่การควบคุมอากาศและความชื้น (Air & Condensation Gap)',
+                gapBullets: [
+                    'แผ่นกรองอากาศ (Air Filter) อุดตัน หรือแรงดันบวกในห้องบรรจุต่ำ ทำให้สปอร์ฟุ้งกระจาย',
+                    'เกิดหยดน้ำกลั่นตัว (Condensation) บนคอยล์เย็นหรือเพดานเหนือสายพานพักเย็น'
+                ],
+                behavior: 'แพร่กระจายผ่านสปอร์ในอากาศและความชื้นสะสม บริเวณคอยล์เย็นและห้องบรรจุ',
+                capa: [
+                    'ล้างทำความสะอาดคอยล์เย็นและเปลี่ยนแผ่นกรองอากาศในห้องบรรจุทันที',
+                    'กำจัดจุดเกิดหยดน้ำกลั่นตัวเหนือสายพานพักเย็นและจุดบรรจุ',
+                    'ทำ Air Plate Test ตรวจปริมาณเชื้อราในอากาศห้องบรรจุ'
+                ]
+            }
+        };
+
+        let plants = [];
+        let records = [];
+        let mapViewState = { selectedPlant: null };
+
+        // =========================================================================
+        // 2. INITIALIZATION & LOCALSTORAGE PERSISTENCE
+        // =========================================================================
+        window.onload = function () {
+            try {
+                const savedPlants = localStorage.getItem(DB_PLANTS_KEY);
+                plants = savedPlants ? JSON.parse(savedPlants) : JSON.parse(JSON.stringify(DEFAULT_PLANTS));
+            } catch (e) {
+                plants = JSON.parse(JSON.stringify(DEFAULT_PLANTS));
+            }
+
+            try {
+                const savedRecords = localStorage.getItem(DB_RECORDS_KEY);
+                if (savedRecords) {
+                    records = JSON.parse(savedRecords);
+                } else {
+                    loadSampleData(true);
+                }
+            } catch (e) {
+                loadSampleData(true);
+            }
+
+            document.getElementById('f-date').valueAsDate = new Date();
+            populatePlantDropdowns();
+            onEntryPlantChange();
+            refreshAllUI();
+        };
+
+        function saveRecords() {
+            try {
+                localStorage.setItem(DB_RECORDS_KEY, JSON.stringify(records));
+            } catch (e) {
+                console.error('LocalStorage save failed:', e);
+            }
+            refreshAllUI();
+        }
+
+        function savePlants() {
+            try {
+                localStorage.setItem(DB_PLANTS_KEY, JSON.stringify(plants));
+            } catch (e) {
+                console.error('LocalStorage plants save failed:', e);
+            }
+            populatePlantDropdowns();
+            onEntryPlantChange();
+            refreshAllUI();
+        }
+
+        function getPlantById(id) {
+            return plants.find(p => p.id === id) || { id, shortName: id, name: id, category: '-', products: [], swabPoints: [] };
+        }
+
+        function populatePlantDropdowns() {
+            const fPlant = document.getElementById('f-plant');
+            if (fPlant) {
+                const cur = fPlant.value;
+                fPlant.innerHTML = plants.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+                if (cur && plants.some(p => p.id === cur)) fPlant.value = cur;
+            }
+
+            const tblPlant = document.getElementById('tbl-filter-plant');
+            if (tblPlant) {
+                const curTbl = tblPlant.value;
+                tblPlant.innerHTML = `<option value="ALL">ทุกโรงย่อย / พื้นที่</option>` +
+                    plants.map(p => `<option value="${p.id}">${p.shortName}</option>`).join('');
+                if (curTbl) tblPlant.value = curTbl;
+            }
+        }
+
+        function onEntryPlantChange() {
+            const plantId = document.getElementById('f-plant').value;
+            const pObj = getPlantById(plantId);
+
+            const prodList = document.getElementById('datalist-products');
+            if (prodList) {
+                prodList.innerHTML = (pObj.products || []).map(item => `<option value="${item}">`).join('');
+            }
+
+            const swabList = document.getElementById('datalist-swabs');
+            if (swabList) {
+                swabList.innerHTML = (pObj.swabPoints || []).map(item => `<option value="${item}">`).join('');
+            }
+        }
+
+        // =========================================================================
+        // 5. MINIMALIST CONCEPT FLOW MAP (TAB 2)
+        // =========================================================================
+        function getMapFilteredRecords() {
+            const pat = document.getElementById('map-filter-pathogen').value;
+            const days = parseInt(document.getElementById('map-filter-days').value) || 14;
+            const cutoff = Date.now() - (days * 24 * 60 * 60 * 1000);
+
+            return records.filter(r => {
+                if (new Date(r.date).getTime() < cutoff) return false;
+                if (pat !== 'ALL' && r.result === 'DETECTED' && r.pathogen !== pat) return false;
+                return true;
+            });
+        }
+
+        function renderMapView() {
+            const canvas = document.getElementById('map-canvas');
+            const filtered = getMapFilteredRecords();
+            renderConceptFlowMap(canvas, filtered);
+        }
+
+        // CONCEPT FLOW MAP (Node & Arrow diagram with short verb labels)
+        function renderConceptFlowMap(container, filtered) {
+            const detected = filtered.filter(r => r.result === 'DETECTED');
+
+            if (detected.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 text-center border border-slate-200">
+                        <i class="fa-solid fa-circle-check text-3xl text-emerald-500 mb-2"></i>
+                        <div class="text-sm font-bold text-slate-800">ไม่พบเชื้อในช่วงเวลาที่เลือก</div>
+                    </div>
+                `;
+                return;
+            }
+
+            // Build unique nodes for 4 columns:
+            // Col 1: Origins (Shared Utilities / Suppliers)
+            // Col 2: Sub-Plants (โรงย่อย 1-4 / ส่วนกลาง)
+            // Col 3: Zones (Zone 1-4 / น้ำ / พนักงาน / อาหาร)
+            // Col 4: Specific Points / Products + Pathogen tag
+            const originMap = new Map();
+            const plantMap = new Map();
+            const zoneMap = new Map();
+            const itemMap = new Map();
+            const edges = [];
+
+            detected.forEach(r => {
+                const pObj = getPlantById(r.plant);
+                const originLabel = (r.plant === 'SHARED')
+                    ? 'พื้นที่ส่วนกลาง'
+                    : (r.supplier && r.supplier !== '-' && r.supplier !== 'ไม่ระบุซัพพลายเออร์')
+                        ? `ซัพฯ: ${r.supplier}`
+                        : 'ปัจจัยภายในไลน์';
+
+                const plantLabel = pObj.shortName;
+                const zoneShort = r.type === 'FOOD'
+                    ? 'ผลิตภัณฑ์อาหาร'
+                    : (r.zone ? r.zone.split(':')[0] : 'จุด Swab');
+                const itemLabel = `${r.itemName}`;
+
+                originMap.set(originLabel, (originMap.get(originLabel) || 0) + 1);
+                plantMap.set(plantLabel, { count: (plantMap.get(plantLabel)?.count || 0) + 1, id: r.plant });
+                zoneMap.set(`${plantLabel}|${zoneShort}`, { label: zoneShort, plant: plantLabel, count: (zoneMap.get(`${plantLabel}|${zoneShort}`)?.count || 0) + 1 });
+                itemMap.set(r.id, { id: r.id, label: itemLabel, pathogen: r.pathogen, zoneKey: `${plantLabel}|${zoneShort}`, plant: plantLabel });
+
+                edges.push({
+                    origin: originLabel,
+                    plant: plantLabel,
+                    zoneKey: `${plantLabel}|${zoneShort}`,
+                    itemId: r.id
+                });
+            });
+
+            const origins = [...originMap.entries()];
+            const plantNodes = [...plantMap.entries()];
+            const zoneNodes = [...zoneMap.entries()];
+            const itemNodes = [...itemMap.values()];
+
+            container.innerHTML = `
+                <div class="bg-white rounded-2xl p-4 sm:p-6 border border-slate-300 shadow-sm overflow-x-auto">
+                    <!-- Minimal Header Legend -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-4 border-b border-slate-200 text-xs">
+                        <span class="font-bold text-slate-800"><i class="fa-solid fa-diagram-project text-sky-600 mr-1.5"></i>แผนผังเชื่อมโยงเส้นทางพบเชื้อ (Concept Flow)</span>
+                        <span class="text-slate-500">คลิกที่กล่องจุดพบเชื้อเพื่อส่งวิเคราะห์ต้นตอ</span>
+                    </div>
+
+                    <!-- 4-Column Concept Map Diagram with SVG Arrows -->
+                    <div id="concept-diagram-wrap" class="relative min-w-[780px] grid grid-cols-4 gap-8 py-2">
+                        <!-- SVG Overlay for Directional Arrows & Verb Labels -->
+                        <svg id="concept-svg-lines" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+
+                        <!-- Column 1: ต้นทาง / ปัจจัยร่วม -->
+                        <div class="space-y-4 z-20 flex flex-col justify-center">
+                            <div class="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">ต้นทาง / ปัจจัยร่วม</div>
+                            ${origins.map(([label, cnt], idx) => `
+                                <div data-c1="${label}" class="c-node bg-slate-50 border-2 border-slate-700 rounded-xl px-3 py-2.5 text-center shadow-xs">
+                                    <div class="text-xs font-bold text-slate-900">${label}</div>
+                                    <div class="text-[10px] font-bold text-rose-600 mt-0.5">พบเชื้อ ${cnt} จุด</div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- Column 2: โรงย่อย -->
+                        <div class="space-y-4 z-20 flex flex-col justify-center">
+                            <div class="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">โรงย่อย</div>
+                            ${plantNodes.map(([label, info]) => `
+                                <div data-c2="${label}" class="c-node bg-amber-50 border-2 border-slate-800 rounded-xl px-3 py-2.5 text-center shadow-xs">
+                                    <div class="text-xs font-bold text-slate-900">${label}</div>
+                                    <div class="text-[10px] font-bold text-rose-600 mt-0.5">พบเชื้อ ${info.count}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- Column 3: โซน -->
+                        <div class="space-y-3 z-20 flex flex-col justify-center">
+                            <div class="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">โซนที่พบ</div>
+                            ${zoneNodes.map(([key, info]) => `
+                                <div data-c3="${key}" class="c-node bg-sky-50 border-2 border-slate-700 rounded-xl px-3 py-2 text-center shadow-xs">
+                                    <div class="text-xs font-bold text-slate-900">${info.label}</div>
+                                    <div class="text-[10px] text-slate-500">(${info.plant})</div>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <!-- Column 4: จุด Swab / อาหาร & เชื้อ -->
+                        <div class="space-y-2.5 z-20 flex flex-col justify-center">
+                            <div class="text-center text-[11px] font-bold text-slate-400 uppercase tracking-wider">จุดพบเชื้อ (คลิกวิเคราะห์)</div>
+                            ${itemNodes.map(it => `
+                                <div data-c4="${it.id}" onclick="jumpToAI('${it.id}')" class="c-node cursor-pointer bg-rose-50 hover:bg-rose-100 border-2 border-rose-600 rounded-xl px-3 py-2 text-center shadow-xs transition">
+                                    <div class="text-xs font-bold text-slate-900">${it.label}</div>
+                                    <div class="text-[10px] font-bold text-rose-700 mt-0.5">${it.pathogen}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Draw SVG Arrows with short verb labels after DOM layout
+            requestAnimationFrame(() => drawConceptArrows(edges));
+        }
+
+        function drawConceptArrows(edges) {
+            const wrap = document.getElementById('concept-diagram-wrap');
+            const svg = document.getElementById('concept-svg-lines');
+            if (!wrap || !svg) return;
+
+            const wRect = wrap.getBoundingClientRect();
+            svg.setAttribute('viewBox', `0 0 ${wRect.width} ${wRect.height}`);
+
+            let svgContent = `
+                <defs>
+                    <marker id="arrow-dark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+                    </marker>
+                    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                        <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48" />
+                    </marker>
+                </defs>
+            `;
+
+            const drawnPairs = new Set();
+            const connect = (elA, elB, verb, isRed = false) => {
+                if (!elA || !elB) return;
+                const rA = elA.getBoundingClientRect();
+                const rB = elB.getBoundingClientRect();
+                const x1 = rA.right - wRect.left;
+                const y1 = rA.top + rA.height / 2 - wRect.top;
+                const x2 = rB.left - wRect.left - 3;
+                const y2 = rB.top + rB.height / 2 - wRect.top;
+
+                const mx = (x1 + x2) / 2;
+                const my = (y1 + y2) / 2;
+                const stroke = isRed ? '#e11d48' : '#475569';
+                const marker = isRed ? 'url(#arrow-red)' : 'url(#arrow-dark)';
+
+                svgContent += `
+                    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="1.6" marker-end="${marker}" />
+                    <rect x="${mx - 22}" y="${my - 8}" width="44" height="15" rx="4" fill="#ffffff" />
+                    <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="9.5" font-weight="600" fill="${stroke}">${verb}</text>
+                `;
+            };
+
+            edges.forEach(e => {
+                const p1 = `1:${e.origin}->${e.plant}`;
+                if (!drawnPairs.has(p1)) {
+                    drawnPairs.add(p1);
+                    connect(
+                        wrap.querySelector(`[data-c1="${CSS.escape(e.origin)}"]`),
+                        wrap.querySelector(`[data-c2="${CSS.escape(e.plant)}"]`),
+                        'เชื่อมโยง',
+                        false
+                    );
+                }
+
+                const p2 = `2:${e.plant}->${e.zoneKey}`;
+                if (!drawnPairs.has(p2)) {
+                    drawnPairs.add(p2);
+                    connect(
+                        wrap.querySelector(`[data-c2="${CSS.escape(e.plant)}"]`),
+                        wrap.querySelector(`[data-c3="${CSS.escape(e.zoneKey)}"]`),
+                        'พบที่',
+                        false
+                    );
+                }
+
+                const p3 = `3:${e.zoneKey}->${e.itemId}`;
+                if (!drawnPairs.has(p3)) {
+                    drawnPairs.add(p3);
+                    connect(
+                        wrap.querySelector(`[data-c3="${CSS.escape(e.zoneKey)}"]`),
+                        wrap.querySelector(`[data-c4="${CSS.escape(e.itemId)}"]`),
+                        'ตรวจเจอ',
+                        true
+                    );
+                }
+            });
+
+            svg.innerHTML = svgContent;
+        }
+
+        // =========================================================================
+        // 3. SAMPLE DATA GENERATOR (19 REALISTIC RECORDS COVERING ALL SCENARIOS)
+        // =========================================================================
+        function loadSampleData(silent = false) {
+            const today = new Date();
+            const daysAgo = (n) => {
+                const d = new Date(today);
+                d.setDate(d.getDate() - n);
+                return d.toISOString().split('T')[0];
+            };
+
+            records = [
+                // --- CLUSTER A: Intra-Plant Cluster in Plant 2 (Listeria monocytogenes) ---
+                {
+                    id: 'REC-101', date: daysAgo(1), plant: 'PLANT-2', type: 'FOOD',
+                    itemName: 'ข้าวผัดปู', lotNo: 'LOT-P2-01', processStep: 'จุดบรรจุ (Packaging Line)',
+                    supplier: 'บจก. สยามซีฟู้ดส์', result: 'DETECTED', pathogen: 'Listeria monocytogenes',
+                    notes: 'พบเชื้อในตัวอย่างสินค้าหลังผ่านจุดบรรจุถาด ไลน์ 2'
+                },
+                {
+                    id: 'REC-102', date: daysAgo(2), plant: 'PLANT-2', type: 'SWAB',
+                    zone: 'Zone 1: สัมผัสอาหารโดยตรง', itemName: 'สายพานบรรจุถาด ไลน์ 2',
+                    processStep: 'จุดบรรจุ (Packaging Line)', supplier: '-',
+                    result: 'DETECTED', pathogen: 'Listeria monocytogenes',
+                    notes: 'พบรอยแตกเล็กน้อยที่ผิวสายพานและมีความชื้นสะสม'
+                },
+                {
+                    id: 'REC-103', date: daysAgo(4), plant: 'PLANT-2', type: 'SWAB',
+                    zone: 'Zone 3: พื้น/ท่อระบายน้ำ/แอร์', itemName: 'ท่อระบายน้ำห้องประกอบอาหาร',
+                    processStep: 'จุดบรรจุ (Packaging Line)', supplier: '-',
+                    result: 'DETECTED', pathogen: 'Listeria monocytogenes',
+                    notes: 'พบน้ำขังบริเวณตะแกรงท่อระบายน้ำใกล้สายพาน ไลน์ 2'
+                },
+
+                // --- CLUSTER B: Cross-Plant Shared Utility Cluster (E. coli / Coliforms via Shared RO Water) ---
+                {
+                    id: 'REC-104', date: daysAgo(2), plant: 'SHARED', type: 'SWAB',
+                    zone: 'ระบบน้ำ/น้ำแข็ง', itemName: 'ถังพักน้ำ RO ส่วนกลาง',
+                    processStep: 'ระบบสาธารณูปโภคกลาง', supplier: '-',
+                    result: 'DETECTED', pathogen: 'E. coli / Coliforms',
+                    notes: 'ระดับคลอรีนอิสระต่ำกว่าเกณฑ์ในถังพักน้ำหลักที่จ่ายให้โรงย่อย 1 และ 4'
+                },
+                {
+                    id: 'REC-105', date: daysAgo(1), plant: 'PLANT-1', type: 'SWAB',
+                    zone: 'ระบบน้ำ/น้ำแข็ง', itemName: 'จุดจ่ายน้ำล้างกุ้ง ไลน์ติ่มซำ',
+                    processStep: 'เตรียมวัตถุดิบ (Preparation)', supplier: '-',
+                    result: 'DETECTED', pathogen: 'E. coli / Coliforms',
+                    notes: 'ใช้น้ำจากท่อจ่าย RO ส่วนกลาง'
+                },
+                {
+                    id: 'REC-106', date: daysAgo(1), plant: 'PLANT-1', type: 'FOOD',
+                    itemName: 'ขนมจีบกุ้ง', lotNo: 'LOT-P1-08', processStep: 'เตรียมวัตถุดิบ (Preparation)',
+                    supplier: 'บจก. สยามซีฟู้ดส์', result: 'DETECTED', pathogen: 'E. coli / Coliforms',
+                    notes: 'ไส้กุ้งบดก่อนนึ่งสุก พบเชื้อจากน้ำล้างวัตถุดิบ'
+                },
+                {
+                    id: 'REC-107', date: daysAgo(1), plant: 'PLANT-4', type: 'FOOD',
+                    itemName: 'สลัดผักอกไก่', lotNo: 'LOT-P4-12', processStep: 'เตรียมวัตถุดิบ (Preparation)',
+                    supplier: 'ฟาร์มผักไฮโดรโปนิกส์ A', result: 'DETECTED', pathogen: 'E. coli / Coliforms',
+                    notes: 'ผักสลัดหลังผ่านอ่างล้างน้ำ RO พบเชื้อ E. coli'
+                },
+
+                // --- CLUSTER C: Intra-Plant Cluster in Plant 3 (Yeast & Mold) ---
+                {
+                    id: 'REC-108', date: daysAgo(3), plant: 'PLANT-3', type: 'FOOD',
+                    itemName: 'ขนมปังไส้ครีม', lotNo: 'LOT-P3-05', processStep: 'จุดบรรจุ (Packaging Line)',
+                    supplier: 'บจก. แป้งสาลีไทย', result: 'DETECTED', pathogen: 'Yeast & Mold',
+                    notes: 'พบเชื้อราในขนมปังหลังพักเย็น'
+                },
+                {
+                    id: 'REC-109', date: daysAgo(4), plant: 'PLANT-3', type: 'SWAB',
+                    zone: 'Zone 3: พื้น/ท่อระบายน้ำ/แอร์', itemName: 'ฟิลเตอร์แอร์ห้องบรรจุเบเกอรี่',
+                    processStep: 'จุดบรรจุ (Packaging Line)', supplier: '-',
+                    result: 'DETECTED', pathogen: 'Yeast & Mold',
+                    notes: 'พบคราบความชื้นและเชื้อราที่หน้ากากแอร์เหนือสายพานพักเย็น'
+                },
+
+                // --- CLUSTER D: Supplier Cluster (Salmonella spp. from Supplier) ---
+                {
+                    id: 'REC-110', date: daysAgo(5), plant: 'SHARED', type: 'FOOD',
+                    itemName: 'เนื้อไก่สดรับเข้าคลังกลาง', lotNo: 'RAW-CH-99', processStep: 'รับวัตถุดิบ (Receiving)',
+                    supplier: 'บจก. ฟาร์มไก่สดภาคกลาง', result: 'DETECTED', pathogen: 'Salmonella spp.',
+                    notes: 'สุ่มตรวจวัตถุดิบรับเข้าก่อนกระจายเข้าโรงย่อย'
+                },
+                {
+                    id: 'REC-111', date: daysAgo(4), plant: 'PLANT-4', type: 'FOOD',
+                    itemName: 'แซนด์วิชสดแฮมชีส', lotNo: 'LOT-P4-09', processStep: 'จุดบรรจุ (Packaging Line)',
+                    supplier: 'บจก. ฟาร์มไก่สดภาคกลาง', result: 'DETECTED', pathogen: 'Salmonella spp.',
+                    notes: 'ปนเปื้อนข้ามในขั้นตอนเตรียมไส้แซนด์วิช'
+                },
+
+                // --- NOT DETECTED (PASS) RECORDS ACROSS ALL 4 SUB-PLANTS ---
+                {
+                    id: 'REC-112', date: daysAgo(0), plant: 'PLANT-1', type: 'FOOD',
+                    itemName: 'ซาลาเปาหมูสับไข่เค็ม', lotNo: 'LOT-P1-15', processStep: 'ห้องเย็นรอส่ง (Chiller / FG)',
+                    supplier: 'บจก. เบทาโกรฟู้ด', result: 'NOT_DETECTED', pathogen: '',
+                    notes: 'ผ่านเกณฑ์มาตรฐานทุกพารามิเตอร์'
+                },
+                {
+                    id: 'REC-113', date: daysAgo(0), plant: 'PLANT-1', type: 'SWAB',
+                    zone: 'Zone 1: สัมผัสอาหารโดยตรง', itemName: 'สายพานเข้าเครื่อง IQF',
+                    processStep: 'จุดบรรจุ (Packaging Line)', supplier: '-',
+                    result: 'NOT_DETECTED', pathogen: '', notes: 'ทำความสะอาดหลังจบกะเรียบร้อย'
+                },
+                {
+                    id: 'REC-114', date: daysAgo(0), plant: 'PLANT-2', type: 'FOOD',
+                    itemName: 'ข้าวกะเพราหมูสับ', lotNo: 'LOT-P2-14', processStep: 'หลังปรุงสุก (Post-Cooking)',
+                    supplier: 'บจก. เบทาโกรฟู้ด', result: 'NOT_DETECTED', pathogen: '',
+                    notes: 'อุณหภูมิใจกลางอาหาร > 75°C'
+                },
+                {
+                    id: 'REC-115', date: daysAgo(1), plant: 'PLANT-2', type: 'SWAB',
+                    zone: 'Zone 2: โครงเครื่องจักร', itemName: 'เครื่องลดอุณหภูมิ (Blast Chiller)',
+                    processStep: 'หลังปรุงสุก (Post-Cooking)', supplier: '-',
+                    result: 'NOT_DETECTED', pathogen: '', notes: 'ปกติ'
+                },
+                {
+                    id: 'REC-116', date: daysAgo(0), plant: 'PLANT-3', type: 'FOOD',
+                    itemName: 'ขนมปังแซนด์วิช', lotNo: 'LOT-P3-11', processStep: 'ห้องเย็นรอส่ง (Chiller / FG)',
+                    supplier: 'บจก. แป้งสาลีไทย', result: 'NOT_DETECTED', pathogen: '',
+                    notes: 'ปกติ'
+                },
+                {
+                    id: 'REC-117', date: daysAgo(2), plant: 'PLANT-3', type: 'SWAB',
+                    zone: 'Zone 1: สัมผัสอาหารโดยตรง', itemName: 'เครื่องสไลซ์ขนมปัง',
+                    processStep: 'จุดบรรจุ (Packaging Line)', supplier: '-',
+                    result: 'NOT_DETECTED', pathogen: '', notes: 'ปกติ'
+                },
+                {
+                    id: 'REC-118', date: daysAgo(0), plant: 'PLANT-4', type: 'SWAB',
+                    zone: 'สุขอนามัยพนักงาน', itemName: 'ถุงมือพนักงานประกอบสลัด',
+                    processStep: 'จุดบรรจุ (Packaging Line)', supplier: '-',
+                    result: 'NOT_DETECTED', pathogen: '', notes: 'เปลี่ยนถุงมือตามรอบทุก 1 ชม.'
+                },
+                {
+                    id: 'REC-119', date: daysAgo(1), plant: 'SHARED', type: 'SWAB',
+                    zone: 'Zone 4: พื้นที่นอกไลน์', itemName: 'ห้องแต่งตัวพนักงานส่วนกลาง',
+                    processStep: 'ก่อนเข้าไลน์ผลิต', supplier: '-',
+                    result: 'NOT_DETECTED', pathogen: '', notes: 'ปกติ'
+                }
+            ];
+
+            populatePlantDropdowns();
+            saveRecords();
+            if (!silent) showToast('โหลดข้อมูลตัวอย่างจำลอง 19 รายการเรียบร้อยแล้ว', 'success');
+        }
+
+        // =========================================================================
+        // 4. TAB SWITCHING & FORM HANDLING (TAB 1)
+        // =========================================================================
+        function switchTab(tabName) {
+            const allTabs = ['entry', 'map', 'ai', 'clusters', 'dashboard', 'settings'];
+            allTabs.forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('border-emerald-400', 'text-emerald-400', 'font-semibold');
+                btn.classList.add('border-transparent', 'text-slate-400', 'font-medium');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const active = document.getElementById(`tab-${tabName}`);
+            active.classList.remove('border-transparent', 'text-slate-400', 'font-medium');
+            active.classList.add('border-emerald-400', 'text-emerald-400', 'font-semibold');
+
+            if (tabName === 'entry') renderRecentEntries();
+            if (tabName === 'map') renderMapView();
+            if (tabName === 'ai') { populateAISelector(); renderAIView(); }
+            if (tabName === 'clusters') renderClustersView();
+            if (tabName === 'dashboard') renderDashboardView();
+            if (tabName === 'settings') renderSettingsView();
+        }
+
+        function toggleEntryTypeFields() {
+            const type = document.querySelector('input[name="entryType"]:checked').value;
+            if (type === 'FOOD') {
+                document.getElementById('section-food-fields').classList.remove('hidden');
+                document.getElementById('section-swab-fields').classList.add('hidden');
+            } else {
+                document.getElementById('section-food-fields').classList.add('hidden');
+                document.getElementById('section-swab-fields').classList.remove('hidden');
+            }
+        }
+
+        function togglePathogenBox() {
+            const res = document.querySelector('input[name="entryResult"]:checked').value;
+            const box = document.getElementById('pathogen-select-box');
+            if (res === 'DETECTED') {
+                box.classList.remove('hidden');
+            } else {
+                box.classList.add('hidden');
+            }
+        }
+
+        function handleEntrySubmit(e) {
+            e.preventDefault();
+            const type = document.querySelector('input[name="entryType"]:checked').value;
+            const date = document.getElementById('f-date').value;
+            const plant = document.getElementById('f-plant').value;
+            const result = document.querySelector('input[name="entryResult"]:checked').value;
+            const notes = document.getElementById('f-notes').value.trim();
+
+            let pathogen = '';
+            if (result === 'DETECTED') {
+                pathogen = document.getElementById('f-pathogen').value.trim();
+                if (!pathogen) {
+                    showToast('กรุณาระบุชนิดเชื้อจุลินทรีย์ที่พบ', 'error');
+                    return;
+                }
+            }
+
+            const newRec = {
+                id: 'REC-' + Math.floor(200 + Math.random() * 800),
+                date,
+                plant,
+                type,
+                result,
+                pathogen,
+                notes
+            };
+
+            if (type === 'FOOD') {
+                const prod = document.getElementById('f-product-name').value.trim();
+                if (!prod) {
+                    showToast('กรุณาระบุชื่อเมนูอาหาร', 'error');
+                    return;
+                }
+                newRec.itemName = prod;
+                newRec.lotNo = document.getElementById('f-lot').value.trim() || '-';
+                newRec.processStep = document.getElementById('f-process').value;
+                newRec.supplier = document.getElementById('f-supplier').value.trim() || 'ไม่ระบุซัพพลายเออร์';
+            } else {
+                const swabPt = document.getElementById('f-swab-point').value.trim();
+                if (!swabPt) {
+                    showToast('กรุณาระบุชื่อจุด Swab ย่อย', 'error');
+                    return;
+                }
+                newRec.zone = document.getElementById('f-zone').value;
+                newRec.itemName = swabPt;
+                newRec.processStep = newRec.zone;
+                newRec.supplier = '-';
+            }
+
+            records.unshift(newRec);
+            saveRecords();
+            resetEntryForm();
+            showToast('บันทึกผลตรวจเรียบร้อยแล้ว!', 'success');
+        }
+
+        function resetEntryForm() {
+            document.getElementById('entryForm').reset();
+            document.getElementById('f-date').valueAsDate = new Date();
+            onEntryPlantChange();
+            toggleEntryTypeFields();
+            togglePathogenBox();
+        }
+
+        function refreshAllUI() {
+            const detectedCount = records.filter(r => r.result === 'DETECTED').length;
+            const clusters = detectClusters(14);
+            document.getElementById('badge-positive-count').textContent = detectedCount;
+            document.getElementById('badge-cluster-count').textContent = clusters.length;
+
+            renderRecentEntries();
+            renderMapView();
+            renderDashboardView();
+        }
+
+        function renderRecentEntries() {
+            const container = document.getElementById('recent-entries-list');
+            const recent = records.slice(0, 10);
+
+            if (recent.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-400 text-xs">ยังไม่มีรายการบันทึกในระบบ</div>`;
+                return;
+            }
+
+            container.innerHTML = recent.map(r => {
+                const p = getPlantById(r.plant);
+                const isDetected = r.result === 'DETECTED';
+                const isFood = r.type === 'FOOD';
+
+                return `
+                    <div class="p-4 hover:bg-slate-50 transition flex items-start justify-between gap-3 ${isDetected ? 'bg-rose-50/30' : ''}">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-[11px] font-bold text-slate-500">${r.date}</span>
+                                <span class="text-[11px] font-bold bg-slate-800 text-white px-2 py-0.5 rounded-md">${p.shortName}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${isFood ? 'bg-sky-100 text-sky-700' : 'bg-teal-100 text-teal-800'}">
+                                    ${isFood ? 'อาหาร' : 'Swab'}
+                                </span>
+                            </div>
+                            <div class="text-sm font-bold text-slate-800">${r.itemName}</div>
+                            <div class="text-xs text-slate-500">
+                                ${isFood ? `ขั้นตอน: ${r.processStep} | ซัพฯ: ${r.supplier}` : `${r.zone}`}
+                            </div>
+                            <div class="pt-1">
+                                ${isDetected 
+                                    ? `<span class="inline-flex items-center gap-1 text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-0.5 rounded-full">
+                                        <i class="fa-solid fa-biohazard"></i> พบเชื้อ: ${r.pathogen}
+                                       </span>`
+                                    : `<span class="inline-flex items-center gap-1 text-xs font-bold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">
+                                        <i class="fa-solid fa-check"></i> ไม่พบเชื้อ
+                                       </span>`
+                                }
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col items-end gap-2">
+                            ${isDetected ? `
+                                <button onclick="jumpToAI('${r.id}')" class="text-[11px] font-bold bg-amber-400 hover:bg-amber-500 text-slate-950 px-2.5 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1 whitespace-nowrap">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> วิเคราะห์ต้นตอ
+                                </button>
+                            ` : ''}
+                            <button onclick="deleteRecord('${r.id}')" class="text-slate-400 hover:text-rose-600 text-xs p-1 transition" title="ลบรายการ">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 6. AI ROOT CAUSE & GAP ANALYZER (TAB 3)
+        // =========================================================================
+        function jumpToAI(recordId) {
+            switchTab('ai');
+            document.getElementById('ai-case-select').value = recordId;
+            renderAIView();
+        }
+
+        function populateAISelector() {
+            const sel = document.getElementById('ai-case-select');
+            const detectedCases = records.filter(r => r.result === 'DETECTED');
+            if (detectedCases.length === 0) {
+                sel.innerHTML = `<option value="">-- ไม่มีรายการที่พบเชื้อในระบบ --</option>`;
+                return;
+            }
+            const prev = sel.value;
+            sel.innerHTML = detectedCases.map(c => {
+                const p = getPlantById(c.plant);
+                return `<option value="${c.id}">[${c.date}] ${p.shortName} - ${c.itemName} (${c.pathogen})</option>`;
+            }).join('');
+            if (prev && detectedCases.some(c => c.id === prev)) sel.value = prev;
+        }
+
+        function renderAIView() {
+            const out = document.getElementById('ai-output');
+            const caseId = document.getElementById('ai-case-select').value;
+
+            if (!caseId) {
+                out.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 text-center border border-slate-200">
+                        <i class="fa-solid fa-shield-check text-4xl text-emerald-500 mb-3"></i>
+                        <h3 class="text-lg font-bold text-slate-800">ไม่พบเคสที่ติดเชื้อในขณะนี้</h3>
+                        <p class="text-xs text-slate-500 mt-1">ทุกรายการมีสถานะ "ไม่พบเชื้อ" หรือสามารถกดปุ่มโหลดข้อมูลตัวอย่างจำลองด้านบนเพื่อทดสอบระบบ AI</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const target = records.find(r => r.id === caseId);
+            if (!target) return;
+
+            const plantObj = getPlantById(target.plant);
+            const kb = PATHOGEN_KNOWLEDGE[target.pathogen] || {
+                gapTitle: 'ช่องโหว่การทำความสะอาดและฆ่าเชื้อระหว่างกะผลิต (SSOP Gap)',
+                gapBullets: [
+                    'การล้างทำความสะอาดและฆ่าเชื้อพื้นผิวสัมผัสอาหารยังไม่ครอบคลุมจุดอับ',
+                    'ขาดการทวนสอบความสะอาดก่อนเริ่มเดินเครื่องจักร (Pre-Op Check)'
+                ],
+                behavior: 'เชื้อจุลินทรีย์ปนเปื้อนในสายการผลิต ต้องการการทวนสอบสุขาภิบาล',
+                capa: ['ทำความสะอาดและฆ่าเชื้อจุดที่พบเชื้อทันที', 'กักกันสินค้าที่เกี่ยวข้องและสุ่มตรวจซ้ำ']
+            };
+
+            // Search related records within ±7 days with the same pathogen
+            const tTime = new Date(target.date).getTime();
+            const sevenDays = 7 * 24 * 60 * 60 * 1000;
+
+            const related = records.filter(r => {
+                if (r.id === target.id) return false;
+                if (r.result !== 'DETECTED' || r.pathogen !== target.pathogen) return false;
+                return Math.abs(new Date(r.date).getTime() - tTime) <= sevenDays;
+            });
+
+            const samePlantSwabs = related.filter(r => r.plant === target.plant && r.type === 'SWAB');
+            const sharedFacilityLinks = related.filter(r => r.plant === 'SHARED' || (r.zone && r.zone.includes('ระบบน้ำ')));
+            const supplierLinks = related.filter(r => r.type === 'FOOD' && r.supplier && r.supplier !== '-' && r.supplier === target.supplier);
+            const crossPlantLinks = related.filter(r => r.plant !== target.plant);
+
+            // Build Ranked Hypotheses with explicit Tailwind classes
+            const hypotheses = [];
+            if (samePlantSwabs.length > 0) {
+                hypotheses.push({
+                    rank: 'สมมติฐานอันดับ 1 • ความเชื่อมโยงสูงสุด',
+                    cardStyle: 'border-rose-200 bg-rose-50/40',
+                    badgeStyle: 'bg-rose-600 text-white',
+                    icon: 'fa-bullseye text-rose-600',
+                    title: `เชื้อสะสมในสิ่งแวดล้อมของ ${plantObj.shortName} (${samePlantSwabs.map(s => s.itemName).join(', ')})`,
+                    detail: `พบเชื้อชนิดเดียวกันในผล Swab (${samePlantSwabs.map(s => `${s.itemName} วันที่ ${s.date}`).join(' และ ')}) ภายในช่วง ±7 วัน บ่งชี้ว่าเชื้อแพร่จากไลน์ผลิตเข้าสู่สินค้า`
+                });
+            }
+            if (sharedFacilityLinks.length > 0) {
+                hypotheses.push({
+                    rank: 'สมมติฐานจุดร่วมส่วนกลาง • Shared Utility',
+                    cardStyle: 'border-amber-200 bg-amber-50/40',
+                    badgeStyle: 'bg-amber-500 text-slate-950',
+                    icon: 'fa-faucet-drip text-amber-600',
+                    title: `เชื่อมโยงกับระบบส่วนกลาง: ${sharedFacilityLinks.map(s => s.itemName).join(', ')}`,
+                    detail: `ตรวจพบเชื้อในระบบสาธารณูปโภคส่วนกลาง (${sharedFacilityLinks[0].itemName} วันที่ ${sharedFacilityLinks[0].date}) ซึ่งจ่ายน้ำหรือทรัพยากรร่วมกัน`
+                });
+            }
+            if (supplierLinks.length > 0 || (target.supplier && target.supplier !== '-' && target.supplier !== 'ไม่ระบุซัพพลายเออร์')) {
+                hypotheses.push({
+                    rank: supplierLinks.length > 0 ? 'สมมติฐานต้นทางวัตถุดิบ • Supplier Match' : 'จุดตรวจสอบต้นน้ำ • Supplier Check',
+                    cardStyle: 'border-sky-200 bg-sky-50/40',
+                    badgeStyle: 'bg-sky-600 text-white',
+                    icon: 'fa-truck-field text-sky-600',
+                    title: `วัตถุดิบจากซัพพลายเออร์: ${target.supplier}`,
+                    detail: supplierLinks.length > 0
+                        ? `พบเชื้อชนิดเดียวกันในวัตถุดิบที่มาจากซัพพลายเออร์ "${target.supplier}" ในช่วงเวลาเดียวกัน`
+                        : `ควรทวนสอบใบรับรองคุณภาพ (COA) และการตรวจรับเข้า (IQA) ของวัตถุดิบจาก "${target.supplier}"`
+                });
+            }
+            if (hypotheses.length === 0) {
+                hypotheses.push({
+                    rank: 'การวิเคราะห์เชิงชีววิทยา • Surveillance Gap',
+                    cardStyle: 'border-amber-200 bg-amber-50/40',
+                    badgeStyle: 'bg-amber-500 text-slate-950',
+                    icon: 'fa-magnifying-glass-chart text-amber-600',
+                    title: 'ยังไม่พบจุด Swab บวกที่ตรงกันใน ±7 วัน (อาจเป็นจุดอับนอกแผน)',
+                    detail: kb.behavior
+                });
+            }
+
+            out.innerHTML = `
+                <div class="space-y-6">
+                    <!-- 1. 4-Step Traceability Flow Diagram (Clean Stepper Cards) -->
+                    <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-route text-sky-600"></i> เส้นทางการสืบย้อนกลับ 4 ขั้นตอน (Traceability Path)
+                            </h3>
+                            <span class="text-xs font-semibold text-slate-400 hidden sm:inline">ไล่จากจุดพบเชื้อ &rarr; ย้อนหาต้นตอ</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-3.5">
+                            <!-- Step 1 -->
+                            <div class="p-4 rounded-2xl border border-rose-200 bg-gradient-to-b from-rose-50/80 to-white shadow-xs">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[11px] font-bold bg-rose-600 text-white px-2.5 py-0.5 rounded-full">1. จุดที่พบเชื้อ</span>
+                                    <span class="text-[11px] font-semibold text-slate-500">${target.date}</span>
+                                </div>
+                                <div class="text-sm font-bold text-slate-900">${target.itemName}</div>
+                                <div class="text-xs text-slate-600 mt-0.5">${plantObj.shortName}</div>
+                                <div class="mt-2.5 pt-2 border-t border-rose-100 text-xs font-bold text-rose-700">
+                                    🦠 ${target.pathogen}
+                                </div>
+                            </div>
+
+                            <!-- Step 2 -->
+                            <div class="p-4 rounded-2xl border border-sky-200 bg-gradient-to-b from-sky-50/80 to-white shadow-xs">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[11px] font-bold bg-sky-600 text-white px-2.5 py-0.5 rounded-full">2. ขั้นตอน / โซน</span>
+                                </div>
+                                <div class="text-sm font-bold text-slate-900">${target.processStep}</div>
+                                <div class="text-xs text-slate-500 mt-1">${plantObj.category}</div>
+                            </div>
+
+                            <!-- Step 3 -->
+                            <div class="p-4 rounded-2xl border ${samePlantSwabs.length + sharedFacilityLinks.length > 0 ? 'border-amber-300 bg-gradient-to-b from-amber-50/80 to-white' : 'border-slate-200 bg-slate-50/60'} shadow-xs">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[11px] font-bold ${samePlantSwabs.length + sharedFacilityLinks.length > 0 ? 'bg-amber-500 text-slate-950' : 'bg-slate-200 text-slate-600'} px-2.5 py-0.5 rounded-full">3. จุด Swab ร่วม (±7 วัน)</span>
+                                </div>
+                                ${samePlantSwabs.length + sharedFacilityLinks.length > 0 ? `
+                                    <div class="text-xs font-bold text-rose-700 mb-1">พบเชื่อมโยง ${samePlantSwabs.length + sharedFacilityLinks.length} จุด:</div>
+                                    <ul class="text-xs text-slate-700 space-y-1">
+                                        ${[...samePlantSwabs, ...sharedFacilityLinks].map(s => `<li class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span><span>${s.itemName} (${getPlantById(s.plant).shortName})</span></li>`).join('')}
+                                    </ul>
+                                ` : `<div class="text-xs text-slate-500 mt-1">ไม่พบจุด Swab บวกในช่วง ±7 วัน</div>`}
+                            </div>
+
+                            <!-- Step 4 -->
+                            <div class="p-4 rounded-2xl border ${supplierLinks.length > 0 ? 'border-rose-300 bg-gradient-to-b from-rose-50/80 to-white' : 'border-slate-200 bg-slate-50/60'} shadow-xs">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[11px] font-bold ${supplierLinks.length > 0 ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-600'} px-2.5 py-0.5 rounded-full">4. ซัพพลายเออร์</span>
+                                </div>
+                                <div class="text-sm font-bold text-slate-800">${target.supplier || '-'}</div>
+                                <div class="text-xs ${supplierLinks.length > 0 ? 'text-rose-600 font-bold' : 'text-slate-500'} mt-1">
+                                    ${supplierLinks.length > 0 ? '⚠️ พบเชื้อตรงกันในวัตถุดิบรับเข้า' : 'ซัพพลายเออร์ประจำล็อต'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Clean 2-Column UX: Left = Root Cause Hypotheses | Right = System Gap & CAPA Checklist -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Left (6 cols): Root Cause Hypotheses -->
+                        <div class="lg:col-span-6 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 flex flex-col justify-between space-y-5">
+                            <div class="space-y-4">
+                                <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-base">
+                                        <i class="fa-solid fa-lightbulb"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-base font-bold text-slate-800">สมมติฐานต้นตอการเกิดเชื้อ</h3>
+                                        <p class="text-xs text-slate-500">จัดลำดับตามหลักฐานความเชื่อมโยงในระบบ</p>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-3">
+                                    ${hypotheses.map(h => `
+                                        <div class="p-4 rounded-2xl border ${h.cardStyle} space-y-2">
+                                            <div class="flex items-center justify-between">
+                                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${h.badgeStyle}">${h.rank}</span>
+                                                <i class="fa-solid ${h.icon}"></i>
+                                            </div>
+                                            <div class="text-sm font-bold text-slate-900 leading-snug">${h.title}</div>
+                                            <p class="text-xs text-slate-600 leading-relaxed">${h.detail}</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            ${crossPlantLinks.length > 0 ? `
+                                <div class="p-4 rounded-2xl bg-rose-950 text-white flex items-center justify-between gap-3">
+                                    <div class="text-xs space-y-0.5">
+                                        <div class="font-bold text-rose-300 flex items-center gap-1.5">
+                                            <i class="fa-solid fa-triangle-exclamation"></i> พบการระบาดข้ามโรงย่อย (Cross-Plant)
+                                        </div>
+                                        <div class="text-slate-300">พบเชื้อนี้ใน ${[...new Set(crossPlantLinks.map(c => getPlantById(c.plant).shortName))].join(', ')} ด้วย</div>
+                                    </div>
+                                    <button onclick="switchTab('clusters')" class="text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white px-3 py-2 rounded-xl whitespace-nowrap transition">
+                                        ดูคลัสเตอร์ &rarr;
+                                    </button>
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <!-- Right (6 cols): System Gap Analysis & CAPA (Structured, Easy-to-Read Cards) -->
+                        <div class="lg:col-span-6 bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-5">
+                            <!-- System Gap Card -->
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-2.5 pb-3 border-b border-slate-100">
+                                    <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-base">
+                                        <i class="fa-solid fa-shield-virus"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-base font-bold text-slate-800">ช่องโหว่เชิงระบบ (System Gap Analysis)</h3>
+                                        <p class="text-xs text-slate-500">จุดบกพร่องที่เป็นสาเหตุให้เชื้อหลุดรอดเข้าสู่ระบบ</p>
+                                    </div>
+                                </div>
+
+                                <div class="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2.5">
+                                    <div class="text-sm font-bold text-amber-950 flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                                        <span>${kb.gapTitle}</span>
+                                    </div>
+                                    <ul class="space-y-2 pl-4">
+                                        ${kb.gapBullets.map(b => `
+                                            <li class="text-xs text-slate-700 leading-relaxed list-disc marker:text-amber-600">${b}</li>
+                                        `).join('')}
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <!-- CAPA Action Checklist -->
+                            <div class="space-y-3 pt-1">
+                                <div class="flex items-center justify-between">
+                                    <h4 class="text-sm font-bold text-emerald-900 flex items-center gap-2">
+                                        <i class="fa-solid fa-list-check text-emerald-600"></i> แนวทางแก้ไขและป้องกัน (CAPA Checklist)
+                                    </h4>
+                                    <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">${kb.capa.length} ขั้นตอน</span>
+                                </div>
+
+                                <div class="space-y-2.5">
+                                    ${kb.capa.map((step, i) => `
+                                        <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-emerald-50/50 border border-emerald-200/80 hover:bg-emerald-50 transition">
+                                            <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5 shadow-xs">${i + 1}</span>
+                                            <span class="text-xs sm:text-[13px] text-slate-800 leading-relaxed font-medium">${step}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 7. CLUSTER INTELLIGENCE ENGINE (TAB 4)
+        // =========================================================================
+        function detectClusters(windowDays = 14) {
+            const detected = records
+                .filter(r => r.result === 'DETECTED')
+                .sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            if (detected.length === 0) return [];
+
+            const byPathogen = {};
+            detected.forEach(r => {
+                if (!byPathogen[r.pathogen]) byPathogen[r.pathogen] = [];
+                byPathogen[r.pathogen].push(r);
+            });
+
+            const clusters = [];
+            let idx = 1;
+            const windowMs = windowDays * 24 * 60 * 60 * 1000;
+
+            Object.entries(byPathogen).forEach(([pathogen, items]) => {
+                let group = [items[0]];
+                for (let i = 1; i < items.length; i++) {
+                    const prevT = new Date(group[group.length - 1].date).getTime();
+                    const currT = new Date(items[i].date).getTime();
+                    if (currT - prevT <= windowMs) {
+                        group.push(items[i]);
+                    } else {
+                        if (group.length >= 2) clusters.push(classifyCluster(idx++, pathogen, group));
+                        group = [items[i]];
+                    }
+                }
+                if (group.length >= 2) clusters.push(classifyCluster(idx++, pathogen, group));
+            });
+
+            return clusters;
+        }
+
+        function classifyCluster(seq, pathogen, items) {
+            const plantIds = [...new Set(items.map(i => i.plant))];
+            const suppliers = [...new Set(items.filter(i => i.supplier && i.supplier !== '-' && i.supplier !== 'ไม่ระบุซัพพลายเออร์').map(i => i.supplier))];
+            const hasShared = plantIds.includes('SHARED');
+
+            let category = 'INTRA';
+            let typeLabel = 'คลัสเตอร์ภายในโรงย่อย (Intra-Plant Cluster)';
+            let severity = 'สูง (High)';
+            let badgeColor = 'amber';
+            let summary = '';
+
+            if (suppliers.length === 1 && items.filter(i => i.type === 'FOOD').length >= 2) {
+                category = 'SUPPLIER';
+                typeLabel = 'คลัสเตอร์ซัพพลายเออร์ (Supplier Cluster)';
+                severity = 'สูง (High)';
+                badgeColor = 'purple';
+                summary = `พบเชื้อ ${pathogen} ในวัตถุดิบ/สินค้าจากซัพพลายเออร์ "${suppliers[0]}" จำนวน ${items.length} รายการ`;
+            } else if (plantIds.length > 1 || hasShared) {
+                category = 'CROSS';
+                typeLabel = 'คลัสเตอร์ข้ามโรงย่อย / จุดร่วมส่วนกลาง (Cross-Plant Cluster)';
+                severity = 'วิกฤต (Critical)';
+                badgeColor = 'rose';
+                const names = plantIds.map(id => getPlantById(id).shortName).join(', ');
+                summary = `พบเชื้อ ${pathogen} เชื่อมโยงระหว่าง ${names} บ่งชี้ถึงปัจจัยร่วมส่วนกลาง (เช่น ระบบน้ำ RO หรือคลังวัตถุดิบกลาง)`;
+            } else {
+                const pName = getPlantById(plantIds[0]).shortName;
+                summary = `พบเชื้อ ${pathogen} ซ้ำจำนวน ${items.length} จุดภายใน ${pName} (เช่น สายพาน ท่อระบายน้ำ และผลิตภัณฑ์)`;
+            }
+
+            return {
+                id: `CLU-${String(seq).padStart(2, '0')}`,
+                pathogen,
+                category,
+                typeLabel,
+                severity,
+                badgeColor,
+                plantIds,
+                items,
+                summary
+            };
+        }
+
+        function renderClustersView() {
+            const days = parseInt(document.getElementById('cluster-days-select').value) || 14;
+            const clusters = detectClusters(days);
+            const out = document.getElementById('clusters-output');
+
+            if (clusters.length === 0) {
+                out.innerHTML = `
+                    <div class="bg-white rounded-2xl p-10 text-center border border-slate-200">
+                        <i class="fa-solid fa-shield-check text-4xl text-emerald-500 mb-3"></i>
+                        <h3 class="text-lg font-bold text-slate-800">ไม่พบคลัสเตอร์การระบาดในช่วง ${days} วัน</h3>
+                        <p class="text-xs text-slate-500 mt-1">ลองขยายช่วงเวลาจัดกลุ่มเป็น 14 หรือ 30 วัน</p>
+                    </div>
+                `;
+                return;
+            }
+
+            out.innerHTML = clusters.map(c => {
+                const borderCol = c.badgeColor === 'rose' ? 'border-rose-300' : (c.badgeColor === 'purple' ? 'border-purple-300' : 'border-amber-300');
+                const pillCol = c.badgeColor === 'rose' ? 'bg-rose-600 text-white' : (c.badgeColor === 'purple' ? 'bg-purple-600 text-white' : 'bg-amber-600 text-white');
+
+                return `
+                    <div class="bg-white rounded-2xl border-2 ${borderCol} shadow-sm overflow-hidden">
+                        <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="bg-slate-900 text-white text-xs font-bold px-2.5 py-1 rounded-lg">${c.id}</span>
+                                <span class="${pillCol} text-xs font-bold px-3 py-1 rounded-full">${c.typeLabel}</span>
+                                <span class="text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-1 rounded-lg">ระดับความรุนแรง: ${c.severity}</span>
+                            </div>
+                            <button onclick="jumpToAI('${c.items[0].id}')" class="text-xs font-bold bg-slate-900 hover:bg-slate-800 text-emerald-300 px-3.5 py-1.5 rounded-xl transition">
+                                <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> วิเคราะห์ต้นตอคลัสเตอร์
+                            </button>
+                        </div>
+
+                        <div class="p-6 space-y-4">
+                            <div>
+                                <div class="text-base font-bold text-rose-700">🦠 เชื้อก่อโรค: ${c.pathogen}</div>
+                                <p class="text-xs sm:text-sm text-slate-700 mt-1">${c.summary}</p>
+                            </div>
+
+                            <!-- Timeline of events -->
+                            <div class="space-y-2">
+                                <div class="text-xs font-bold uppercase text-slate-400">ไทม์ไลน์เหตุการณ์ที่เชื่อมโยงกัน (${c.items.length} รายการ)</div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                                    ${c.items.map(it => {
+                                        const p = getPlantById(it.plant);
+                                        return `
+                                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-start justify-between gap-2">
+                                                <div>
+                                                    <div class="flex items-center gap-2">
+                                                        <span class="text-xs font-bold text-slate-800">${it.date}</span>
+                                                        <span class="text-[11px] font-bold bg-slate-800 text-white px-2 py-0.5 rounded">${p.shortName}</span>
+                                                    </div>
+                                                    <div class="text-xs font-bold text-rose-800 mt-1">${it.itemName}</div>
+                                                    <div class="text-[11px] text-slate-500">${it.type === 'FOOD' ? `ซัพฯ: ${it.supplier}` : it.zone}</div>
+                                                </div>
+                                                <span class="text-[11px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">พบเชื้อ</span>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 8. DASHBOARD, BAR CHARTS & MASTER TABLE (TAB 5)
+        // =========================================================================
+        function renderDashboardView() {
+            const total = records.length;
+            const detectedList = records.filter(r => r.result === 'DETECTED');
+            const detCount = detectedList.length;
+            const rate = total > 0 ? Math.round((detCount / total) * 100) : 0;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-detected').textContent = detCount;
+            document.getElementById('stat-rate').textContent = `${rate}%`;
+
+            // Top Plant by detections
+            const plantCounts = {};
+            detectedList.forEach(r => { plantCounts[r.plant] = (plantCounts[r.plant] || 0) + 1; });
+            const sortedPlants = Object.entries(plantCounts).sort((a, b) => b[1] - a[1]);
+            document.getElementById('stat-top-plant').textContent = sortedPlants.length > 0
+                ? `${getPlantById(sortedPlants[0][0]).shortName} (${sortedPlants[0][1]} จุด)`
+                : 'ไม่พบเชื้อ';
+
+            // Bar Chart 1: By Plant
+            const chartPlant = document.getElementById('chart-by-plant');
+            chartPlant.innerHTML = plants.map(p => {
+                const pTotal = records.filter(r => r.plant === p.id).length;
+                const pDet = records.filter(r => r.plant === p.id && r.result === 'DETECTED').length;
+                const pPct = pTotal > 0 ? Math.round((pDet / pTotal) * 100) : 0;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span class="text-slate-700">${p.shortName} (${p.category.split(' ')[0]})</span>
+                            <span class="${pDet > 0 ? 'text-rose-600' : 'text-emerald-600'}">พบเชื้อ ${pDet}/${pTotal} (${pPct}%)</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full ${pDet > 0 ? 'bg-rose-500' : 'bg-emerald-500'} rounded-full transition-all" style="width: ${pPct}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Bar Chart 2: By Zone Category
+            const zoneGroups = [
+                { label: 'ผลิตภัณฑ์อาหาร (Product)', count: detectedList.filter(r => r.type === 'FOOD').length },
+                { label: 'Zone 1: สายพาน / สัมผัสอาหาร', count: detectedList.filter(r => r.zone && r.zone.includes('Zone 1')).length },
+                { label: 'Zone 3: พื้น / ท่อระบายน้ำ / แอร์', count: detectedList.filter(r => r.zone && r.zone.includes('Zone 3')).length },
+                { label: 'ระบบน้ำ RO / น้ำแข็ง', count: detectedList.filter(r => r.zone && r.zone.includes('ระบบน้ำ')).length },
+                { label: 'สุขอนามัยพนักงาน / Zone 2 & 4', count: detectedList.filter(r => r.zone && (r.zone.includes('สุขอนามัย') || r.zone.includes('Zone 2') || r.zone.includes('Zone 4'))).length }
+            ];
+            const maxZ = Math.max(...zoneGroups.map(z => z.count), 1);
+
+            document.getElementById('chart-by-zone').innerHTML = zoneGroups.map(z => {
+                const w = Math.round((z.count / maxZ) * 100);
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span class="text-slate-700">${z.label}</span>
+                            <span class="text-amber-700 font-bold">${z.count} จุด</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-amber-500 rounded-full transition-all" style="width: ${w}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Master Filterable Table
+            const search = document.getElementById('tbl-search').value.toLowerCase();
+            const fPlant = document.getElementById('tbl-filter-plant').value;
+            const fResult = document.getElementById('tbl-filter-result').value;
+            const fPat = document.getElementById('tbl-filter-pathogen').value;
+
+            const filteredRows = records.filter(r => {
+                if (fPlant !== 'ALL' && r.plant !== fPlant) return false;
+                if (fResult !== 'ALL' && r.result !== fResult) return false;
+                if (fPat !== 'ALL' && r.pathogen !== fPat) return false;
+                if (search) {
+                    const txt = `${r.date} ${r.itemName} ${r.supplier} ${r.pathogen} ${r.notes}`.toLowerCase();
+                    if (!txt.includes(search)) return false;
+                }
+                return true;
+            });
+
+            const tbody = document.getElementById('master-table-body');
+            if (filteredRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 text-xs">ไม่พบรายการที่ตรงกับเงื่อนไขการค้นหา</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filteredRows.map(r => {
+                const p = getPlantById(r.plant);
+                const isDet = r.result === 'DETECTED';
+                const isFood = r.type === 'FOOD';
+                return `
+                    <tr class="hover:bg-slate-50 ${isDet ? 'bg-rose-50/25' : ''}">
+                        <td class="py-3 px-4 whitespace-nowrap text-xs font-semibold text-slate-700">${r.date}</td>
+                        <td class="py-3 px-4 whitespace-nowrap text-xs font-bold text-slate-800">${p.shortName}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isFood ? 'bg-sky-100 text-sky-700' : 'bg-teal-100 text-teal-800'}">
+                                ${isFood ? 'อาหาร' : 'Swab'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4">
+                            <div class="text-xs font-bold text-slate-800">${r.itemName}</div>
+                            <div class="text-[11px] text-slate-500">${isFood ? `Lot: ${r.lotNo} | ซัพฯ: ${r.supplier}` : (r.notes || '-')}</div>
+                        </td>
+                        <td class="py-3 px-4 text-xs text-slate-600">${isFood ? r.processStep : r.zone}</td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            ${isDet 
+                                ? `<span class="bg-rose-100 text-rose-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">พบเชื้อ</span>`
+                                : `<span class="bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">ไม่พบเชื้อ</span>`
+                            }
+                        </td>
+                        <td class="py-3 px-4 text-xs font-bold ${isDet ? 'text-rose-700' : 'text-slate-400'}">
+                            ${isDet ? r.pathogen : '-'}
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                            ${isDet ? `
+                                <button onclick="jumpToAI('${r.id}')" class="text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg transition">
+                                    วิเคราะห์
+                                </button>
+                            ` : ''}
+                            <button onclick="deleteRecord('${r.id}')" class="text-slate-400 hover:text-rose-600 p-1 transition" title="ลบรายการ">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 9. SETTINGS VIEW (TAB 6)
+        // =========================================================================
+        function renderSettingsView() {
+            const container = document.getElementById('settings-container');
+            const editablePlants = plants.filter(p => !p.isShared);
+
+            container.innerHTML = editablePlants.map((p, idx) => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold bg-slate-900 text-white px-2.5 py-1 rounded-lg">${p.shortName}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ชื่อแสดงผลโรงย่อย</label>
+                            <input type="text" id="set-p-name-${idx}" value="${p.name}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">ประเภทสินค้าหลัก</label>
+                            <input type="text" id="set-p-cat-${idx}" value="${p.category}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">รายการเมนูแนะนำ (คั่นด้วยเครื่องหมายจุลภาค , )</label>
+                            <input type="text" id="set-p-prods-${idx}" value="${p.products.join(', ')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">จุด Swab ประจำโรงย่อย (คั่นด้วยเครื่องหมายจุลภาค , )</label>
+                            <input type="text" id="set-p-swabs-${idx}" value="${p.swabPoints.join(', ')}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                        </div>
+                    </div>
+                </div>
+            `).join('') + `
+                <div class="flex justify-end pt-2">
+                    <button onclick="saveSettings()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">
+                        <i class="fa-solid fa-check mr-1"></i> บันทึกการตั้งค่า 4 โรงย่อย
+                    </button>
+                </div>
+            `;
+        }
+
+        function saveSettings() {
+            const editablePlants = plants.filter(p => !p.isShared);
+            editablePlants.forEach((p, idx) => {
+                p.name = document.getElementById(`set-p-name-${idx}`).value.trim() || p.name;
+                p.category = document.getElementById(`set-p-cat-${idx}`).value.trim() || p.category;
+                p.products = document.getElementById(`set-p-prods-${idx}`).value.split(',').map(s => s.trim()).filter(Boolean);
+                p.swabPoints = document.getElementById(`set-p-swabs-${idx}`).value.split(',').map(s => s.trim()).filter(Boolean);
+            });
+            savePlants();
+            showToast('บันทึกการตั้งค่า 4 โรงย่อยเรียบร้อยแล้ว', 'success');
+        }
+
+        function resetPlantsDefault() {
+            plants = JSON.parse(JSON.stringify(DEFAULT_PLANTS));
+            savePlants();
+            renderSettingsView();
+            showToast('คืนค่าเริ่มต้น 4 โรงย่อยแล้ว', 'info');
+        }
+
+        // =========================================================================
+        // 10. DELETE, CSV/JSON EXPORT & IMPORT, TOAST & CUSTOM MODAL
+        // =========================================================================
+        function deleteRecord(id) {
+            records = records.filter(r => r.id !== id);
+            saveRecords();
+            showToast('ลบรายการเรียบร้อยแล้ว', 'info');
+        }
+
+        function exportCSV() {
+            if (records.length === 0) {
+                showToast('ไม่มีข้อมูลสำหรับส่งออก', 'error');
+                return;
+            }
+            const headers = ['ID', 'Date', 'Plant', 'Type', 'Item_Name', 'Zone_or_Process', 'Lot_No', 'Supplier', 'Result', 'Pathogen', 'Notes'];
+            const rows = records.map(r => {
+                const p = getPlantById(r.plant);
+                const resText = r.result === 'DETECTED' ? 'พบเชื้อ (Detected)' : 'ไม่พบเชื้อ (Not Detected)';
+                return [
+                    r.id,
+                    r.date,
+                    `"${p.shortName}"`,
+                    r.type,
+                    `"${(r.itemName || '').replace(/"/g, '""')}"`,
+                    `"${(r.type === 'FOOD' ? r.processStep : r.zone).replace(/"/g, '""')}"`,
+                    `"${r.lotNo || '-'}"`,
+                    `"${(r.supplier || '-').replace(/"/g, '""')}"`,
+                    `"${resText}"`,
+                    `"${r.pathogen || '-'}"`,
+                    `"${(r.notes || '').replace(/"/g, '""')}"`
+                ];
+            });
+
+            const csv = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Demo_Microbio_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('ส่งออกไฟล์ Excel (CSV) สำเร็จ', 'success');
+        }
+
+        function exportJSON() {
+            const payload = { plants, records };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Demo_Microbio_Backup_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('สำรองข้อมูลไฟล์ JSON สำเร็จ', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (Array.isArray(data)) {
+                        records = data;
+                        saveRecords();
+                        showToast(`กู้คืนข้อมูลสำเร็จ (${records.length} รายการ)`, 'success');
+                    } else if (data && Array.isArray(data.records)) {
+                        records = data.records;
+                        if (Array.isArray(data.plants)) {
+                            plants = data.plants;
+                            savePlants();
+                        }
+                        saveRecords();
+                        showToast(`กู้คืนข้อมูลและการตั้งค่าสำเร็จ (${records.length} รายการ)`, 'success');
+                    } else {
+                        showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง', 'error');
+                    }
+                } catch (err) {
+                    showToast('เกิดข้อผิดพลาดในการอ่านไฟล์ JSON', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmClearAll() {
+            const modal = document.getElementById('modal-confirm');
+            document.getElementById('modal-confirm-title').textContent = 'ยืนยันการล้างข้อมูลทั้งหมด?';
+            document.getElementById('modal-confirm-desc').textContent = 'ข้อมูลการตรวจทั้งหมดในเบราว์เซอร์นี้จะถูกลบถาวร แนะนำให้กดสำรอง JSON ไว้ก่อน';
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            document.getElementById('modal-confirm-ok').onclick = () => {
+                records = [];
+                saveRecords();
+                closeConfirmModal();
+                showToast('ล้างข้อมูลทั้งหมดเรียบร้อยแล้ว', 'info');
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('modal-confirm');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const el = document.createElement('div');
+            let style = 'bg-slate-800 text-white border-slate-700';
+            let icon = 'fa-circle-info text-sky-400';
+            if (type === 'success') { style = 'bg-emerald-900 text-white border-emerald-700'; icon = 'fa-circle-check text-emerald-400'; }
+            if (type === 'error') { style = 'bg-rose-900 text-white border-rose-700'; icon = 'fa-circle-exclamation text-rose-400'; }
+
+            el.className = `${style} border px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5 transition-all duration-300`;
+            el.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${msg}</span>`;
+            box.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);
+        }
+    </script>
+</body>
+</html>
